@@ -287,3 +287,108 @@ fun SearchBarDark(
         modifier = modifier.fillMaxWidth()
     )
 }
+
+@Composable
+fun StatusBadge(
+    label: String,
+    bgColor: Color,
+    textColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(bgColor)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun BookingStatusBadge(status: String, modifier: Modifier = Modifier) {
+    val (label, bg, fg) = when (status.uppercase()) {
+        "DIKONFIRMASI", "AKTIF" -> Triple("Aktif", EmeraldBg, EmeraldText)
+        "MENUNGGU" -> Triple("Menunggu", AmberBg, AmberText)
+        "DIBATALKAN" -> Triple("Dibatalkan", CrimsonBg, CrimsonText)
+        "SELESAI" -> Triple("Selesai", BlueBg, BlueCompleted)
+        else -> Triple(status, SlateMaintBg, TextSecondary)
+    }
+    StatusBadge(label = label, bgColor = bg, textColor = fg, modifier = modifier)
+}
+
+@Composable
+fun PaymentStatusBadge(status: String, modifier: Modifier = Modifier) {
+    val (label, bg, fg) = when (status.uppercase()) {
+        "LUNAS" -> Triple("Lunas", EmeraldBg, EmeraldText)
+        "BELUM_BAYAR", "BELUM DIBAYAR" -> Triple("Belum Bayar", AmberBg, AmberText)
+        else -> Triple(status, SlateMaintBg, TextSecondary)
+    }
+    StatusBadge(label = label, bgColor = bg, textColor = fg, modifier = modifier)
+}
+
+@Composable
+fun DynamicMetadataViewer(
+    metadata: Map<String, Any?>,
+    title: String = "Informasi Tambahan (Metadata)",
+    excludeKeys: Set<String> = emptySet(),
+    modifier: Modifier = Modifier
+) {
+    val filtered = metadata.entries.filter { (k, v) ->
+        !excludeKeys.contains(k) && v != null && v.toString().isNotBlank()
+    }
+    if (filtered.isEmpty()) return
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(SurfaceCard)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = title,
+            color = TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        filtered.forEach { (key, value) ->
+            val formattedVal = when (value) {
+                is List<*> -> value.joinToString(", ")
+                is Map<*, *> -> "${value.size} item"
+                is Number -> {
+                    val d = value.toDouble()
+                    if (d % 1.0 == 0.0) d.toLong().toString() else d.toString()
+                }
+                else -> value.toString()
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = key.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                    color = TextSecondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(0.42f)
+                )
+                Text(
+                    text = formattedVal,
+                    color = TextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(0.58f)
+                )
+            }
+        }
+    }
+}

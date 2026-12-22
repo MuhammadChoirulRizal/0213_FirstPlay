@@ -173,3 +173,133 @@ class CustomerViewModel(
                 scheduleCategoryFilterId = movie.idCategory,
                 bookingDraft = state.bookingDraft.copy(
                     editingBookingId = null,
+                    selectedMovie = movie,
+                    selectedCategory = cat,
+                    selectedSeats = emptyList()
+                )
+            )
+        }
+        loadScheduleBoard()
+    }
+
+    fun loadScheduleBoard(
+        date: String = _uiState.value.scheduleDate,
+        categoryId: String? = _uiState.value.scheduleCategoryFilterId,
+        excludeBookingId: String? = _uiState.value.bookingDraft.editingBookingId
+    ) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    scheduleDate = date,
+                    scheduleCategoryFilterId = categoryId,
+                    errorMessage = null
+                )
+            }
+            if (_uiState.value.categories.isEmpty()) {
+                val cats = repository.getCategories()
+                if (cats is ApiResult.Success) {
+                    _uiState.update { it.copy(categories = cats.data) }
+                }
+            }
+            if (_uiState.value.movies.isEmpty()) {
+                val movs = repository.getMovies()
+                if (movs is ApiResult.Success) {
+                    _uiState.update { it.copy(movies = movs.data) }
+                }
+            }
+            when (val res = repository.getScheduleBoard(date, categoryId, excludeBookingId = excludeBookingId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, scheduleBoard = res.data)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = res.message)
+                }
+            }
+        }
+    }
+
+    fun selectScheduleSlotRange(room: RoomSchedule, startSlot: String, endSlot: String) {
+        val cat = _uiState.value.categories.find { it.idCategory == room.idCategory }
+        val startMin = FormatUtils.toOperationalMinutes(startSlot) ?: return
+        val endMin = FormatUtils.toOperationalMinutes(endSlot) ?: return
+        val occupied = room.slots
+            .filter { it.opMinutes in startMin until endMin }
+            .flatMap { it.occupiedSeats }
+            .toSet()
+
+        val defaultMovie = _uiState.value.bookingDraft.selectedMovie
+            ?: _uiState.value.movies.firstOrNull { it.idCategory == room.idCategory }
+            ?: _uiState.value.movies.firstOrNull()
+
+        _uiState.update { state ->
+            state.copy(
+                bookingDraft = state.bookingDraft.copy(
+                    selectedCategory = cat,
+                    selectedRoom = room,
+                    selectedMovie = defaultMovie,
+                    selectedDate = state.scheduleDate,
+                    startSlot = startSlot,
+                    endSlot = endSlot,
+                    occupiedSeats = occupied,
+                    selectedSeats = emptyList()
+                ),
+                createdBooking = null
+            )
+        }
+    }
+
+    fun updateDraftMovie(movie: Movie) {
+        _uiState.update { state ->
+            state.copy(
+                bookingDraft = state.bookingDraft.copy(selectedMovie = movie)
+            )
+        }
+    }
+
+    fun updateDraftRoom(room: RoomSchedule) {
+        val cat = _uiState.value.categories.find { it.idCategory == room.idCategory }
+        _uiState.update { state ->
+            state.copy(
+                bookingDraft = state.bookingDraft.copy(
+                    selectedRoom = room,
+                    selectedCategory = cat,
+                    startSlot = null,
+                    endSlot = null,
+                    selectedSeats = emptyList()
+                )
+            )
+        }
+    }
+
+    fun toggleSeat(seatCode: String) {
+        _uiState.update { state ->
+            val draft = state.bookingDraft
+            if (draft.occupiedSeats.contains(seatCode)) return@update state
+            val maxCap = draft.selectedRoom?.kapasitas ?: draft.selectedCategory?.kapasitas ?: 4
+            val current = draft.selectedSeats.toMutableList()
+            if (current.contains(seatCode)) {
+                current.remove(seatCode)
+            } else {
+                if (current.size >= maxCap) {
+                    return@update state.copy(errorMessage = "Maksimal $maxCap kursi untuk ruangan ini")
+                }
+                current.add(seatCode)
+            }
+            state.copy(bookingDraft = draft.copy(selectedSeats = current))
+        }
+    }
+
+    fun updateDraftNotes(notes: String) {
+        _uiState.update { it.copy(bookingDraft = it.bookingDraft.copy(notes = notes)) }
+    }
+
+    fun updateDraftMetadata(entries: List<Pair<String, String>>) {
+        _uiState.update {
+            it.copy(bookingDraft = it.bookingDraft.copy(metadata = entries.toMap()))
+        }
+    }
+
+    fun attachLocalPaymentProof(uri: Uri) {
+        val path = fileStorage.saveUriToInternalFile(uri, "payment_proofs", "bukti")
+        if (path == null) {

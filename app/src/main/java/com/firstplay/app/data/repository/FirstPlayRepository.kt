@@ -117,3 +117,70 @@ class FirstPlayRepository(
         res
     }
 
+    // 2. Users CRUDS
+    suspend fun getUsers(q: String? = null, role: String? = null): ApiResult<List<User>> = safeCall {
+        parseResponse(api.getUsers(q?.takeIf { it.isNotBlank() }, role?.takeIf { it.isNotBlank() }))
+    }
+
+    suspend fun createUser(req: AdminUserRequest): ApiResult<User> = safeCall {
+        parseResponse(api.createUser(req))
+    }
+
+    suspend fun updateUser(id: String, req: AdminUserRequest): ApiResult<User> = safeCall {
+        parseResponse(api.updateUser(id, req))
+    }
+
+    suspend fun deleteUser(id: String): ApiResult<String> = safeCall {
+        parseUnitResponse(api.deleteUser(id))
+    }
+
+    // 3. Categories CRUDS
+    suspend fun getCategories(q: String? = null): ApiResult<List<Category>> = safeCall {
+        parseResponse(api.getCategories(q?.takeIf { it.isNotBlank() }))
+    }
+
+    suspend fun createCategory(req: CategoryRequest): ApiResult<Category> = safeCall {
+        parseResponse(api.createCategory(req))
+    }
+
+    suspend fun updateCategory(id: String, req: CategoryRequest): ApiResult<Category> = safeCall {
+        parseResponse(api.updateCategory(id, req))
+    }
+
+    suspend fun deleteCategory(id: String): ApiResult<String> = safeCall {
+        parseUnitResponse(api.deleteCategory(id))
+    }
+
+    // 4. Movies CRUDS
+    suspend fun getMovies(
+        q: String? = null,
+        categoryId: String? = null,
+        genre: String? = null,
+        includeInactive: Boolean? = null
+    ): ApiResult<List<Movie>> = safeCall {
+        parseResponse(
+            api.getMovies(
+                q = q?.takeIf { it.isNotBlank() },
+                categoryId = categoryId?.takeIf { it.isNotBlank() },
+                genre = genre?.takeIf { it.isNotBlank() && it != "Semua" },
+                includeInactive = includeInactive
+            )
+        )
+    }
+
+    suspend fun getMovieById(id: String): ApiResult<Movie> = safeCall {
+        parseResponse(api.getMovieById(id))
+    }
+
+    suspend fun createMovie(req: MovieRequest): ApiResult<Movie> = safeCall {
+        parseResponse(api.createMovie(req))
+    }
+
+    suspend fun updateMovie(id: String, req: MovieRequest): ApiResult<Movie> = safeCall {
+        parseResponse(api.updateMovie(id, req))
+    }
+
+    suspend fun deleteMovie(id: String): ApiResult<String> = safeCall {
+        parseUnitResponse(api.deleteMovie(id))
+    }
+

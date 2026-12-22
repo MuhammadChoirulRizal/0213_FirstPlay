@@ -208,3 +208,161 @@ fun AuthScreen(
                         color = PurpleBright,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clickable {
+                            onShowInfo("Hubungi Admin FirstPlay untuk reset password akun Anda.")
+                        }
+                    )
+                }
+
+                GradientPrimaryButton(
+                    text = "Masuk",
+                    onClick = { onLogin(loginIdentifier, loginPassword) },
+                    isLoading = uiState.isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
+                    Text(
+                        text = "  akun demo & server  ",
+                        color = TextSecondary,
+                        fontSize = 12.sp
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Helper pengisian cepat akun demo sesuai seed SRS
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                ) {
+                    AssistChip(
+                        onClick = {
+                            loginIdentifier = "rizal@gmail.com"
+                            loginPassword = "Customer123!"
+                        },
+                        label = { Text("Demo Customer", fontSize = 11.sp, color = TextSecondary) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = SurfaceCard),
+                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = BorderSubtle)
+                    )
+                    AssistChip(
+                        onClick = {
+                            loginIdentifier = "admin@firstplay.id"
+                            loginPassword = "Admin123!"
+                        },
+                        label = { Text("Demo Admin", fontSize = 11.sp, color = PurpleBright) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = PurpleSoftBg),
+                        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = PurplePrimary)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                DarkOutlinedButton(
+                    text = "Atur IP / URL Server API",
+                    icon = Icons.Filled.Cloud,
+                    onClick = { showServerDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 44.dp
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = TextSecondary)) { append("Belum punya akun? ") }
+                        withStyle(SpanStyle(color = PurpleBright, fontWeight = FontWeight.SemiBold)) {
+                            append("Daftar sekarang")
+                        }
+                    },
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable { selectedTab = 1 }
+                )
+            } else {
+                DarkInputField(
+                    value = regNama,
+                    onValueChange = { regNama = it },
+                    placeholder = "Nama Lengkap",
+                    leadingIcon = Icons.Filled.Person
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                DarkInputField(
+                    value = regEmail,
+                    onValueChange = { regEmail = it },
+                    placeholder = "Email",
+                    keyboardType = KeyboardType.Email,
+                    leadingIcon = Icons.Filled.Email
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                DarkInputField(
+                    value = regPhone,
+                    onValueChange = { regPhone = it },
+                    placeholder = "Nomor Telepon (08...)",
+                    keyboardType = KeyboardType.Phone,
+                    leadingIcon = Icons.Filled.Phone
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                DarkInputField(
+                    value = regPassword,
+                    onValueChange = { regPassword = it },
+                    placeholder = "Password (minimal 6 karakter)",
+                    isPassword = true,
+                    leadingIcon = Icons.Filled.Lock
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                DarkInputField(
+                    value = regConfirm,
+                    onValueChange = { regConfirm = it },
+                    placeholder = "Konfirmasi Password",
+                    isPassword = true,
+                    leadingIcon = Icons.Filled.Lock
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                DynamicMetadataEditor(
+                    entries = regMetadata,
+                    onEntriesChange = { regMetadata = it },
+                    title = "Info Tambahan Profil (Opsional)"
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                GradientPrimaryButton(
+                    text = "Daftar",
+                    onClick = {
+                        onRegister(
+                            regNama,
+                            regEmail,
+                            regPhone,
+                            regPassword,
+                            regConfirm,
+                            regMetadata.toMap()
+                        )
+                    },
+                    isLoading = uiState.isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = TextSecondary)) { append("Sudah punya akun? ") }
+                        withStyle(SpanStyle(color = PurpleBright, fontWeight = FontWeight.SemiBold)) {
+                            append("Masuk sekarang")
+                        }
+                    },
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable { selectedTab = 0 }
+                )
+            }
+        }
+    }
+}

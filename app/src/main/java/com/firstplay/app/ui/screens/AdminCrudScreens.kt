@@ -301,3 +301,322 @@ private fun UserFormDialog(
                 Text("Simpan", color = Color.White)
             }
         },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal", color = TextSecondary) }
+        }
+    )
+}
+
+// ==========================================
+// 2. KELOLA CATEGORIES (CRUDS - Admin)
+// ==========================================
+@Composable
+fun AdminCategoriesScreen(
+    uiState: AdminUiState,
+    onSearch: (String) -> Unit,
+    onSaveCategory: (
+        editingId: String?,
+        nama: String,
+        deskripsi: String,
+        kapasitas: Int,
+        hargaPerKursi: Long,
+        metadata: Map<String, Any?>
+    ) -> Unit,
+    onDeleteCategory: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var editingCat by remember { mutableStateOf<Category?>(null) }
+    var showForm by remember { mutableStateOf(false) }
+    var detailCat by remember { mutableStateOf<Category?>(null) }
+    var deleteCandidate by remember { mutableStateOf<Category?>(null) }
+
+    detailCat?.let { cat ->
+        val fasilitas = FormatUtils.metaString(cat.metadata, "fasilitas", "-")
+        val aturan = FormatUtils.metaString(cat.metadata, "aturan_rokok", "-")
+        val hargaJam = FormatUtils.metaLong(cat.metadata, "harga_per_jam", 0L)
+        val ruangan = FormatUtils.metaStringList(cat.metadata, "ruangan_list")
+        AlertDialog(
+            onDismissRequest = { detailCat = null },
+            containerColor = SurfaceCard,
+            title = { Text(cat.nama, color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(cat.deskripsi, color = TextSecondary, fontSize = 13.sp)
+                    Text("Kapasitas: ${cat.kapasitas} kursi", color = TextPrimary, fontSize = 13.sp)
+                    Text("Tarif Kursi: ${FormatUtils.formatRupiah(cat.hargaPerKursi)} / kursi", color = AmberText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Tarif Ruangan: ${FormatUtils.formatRupiah(hargaJam)} / jam", color = AmberText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Fasilitas: $fasilitas", color = TextSecondary, fontSize = 12.sp)
+                    Text("Aturan Rokok: $aturan", color = EmeraldText, fontSize = 12.sp)
+                    if (ruangan.isNotEmpty()) {
+                        Text("Daftar Ruangan: ${ruangan.joinToString(", ")}", color = PurpleBright, fontSize = 12.sp)
+                    }
+                    DynamicMetadataViewer(
+                        metadata = cat.metadata,
+                        excludeKeys = setOf("ruangan_detail")
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { detailCat = null }) {
+                    Text("Tutup", color = PurpleBright)
+                }
+            }
+        )
+    }
+
+    if (showForm) {
+        CategoryFormDialog(
+            initial = editingCat,
+            onDismiss = { showForm = false },
+            onSubmit = { nama, desc, cap, price, meta ->
+                onSaveCategory(editingCat?.idCategory, nama, desc, cap, price, meta)
+                showForm = false
+            }
+        )
+    }
+
+    deleteCandidate?.let { cat ->
+        ConfirmActionDialog(
+            title = "Hapus Kategori",
+            message = "Hapus kategori ${cat.nama}? Penghapusan ditolak jika masih ada film atau booking terkait.",
+            confirmText = "Hapus",
+            onConfirm = {
+                deleteCandidate = null
+                onDeleteCategory(cat.idCategory)
+            },
+            onDismiss = { deleteCandidate = null }
+        )
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = BgMidnight,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    editingCat = null
+                    showForm = true
+                },
+                containerColor = PurplePrimary,
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "Tambah Kategori")
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp)
+        ) {
+            Text(
+                text = "Kelola Kategori & Ruangan",
+                color = TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 14.dp)
+            )
+            SearchBarDark(
+                query = uiState.categorySearchQuery,
+                onQueryChange = onSearch,
+                placeholder = "Cari kategori atau fasilitas..."
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (uiState.categories.isEmpty() && !uiState.isLoading) {
+                EmptyStateBox(message = "Kategori tidak ditemukan")
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(uiState.categories, key = { it.idCategory }) { cat ->
+                        val fasilitas = FormatUtils.metaString(cat.metadata, "fasilitas", "-")
+                        val aturan = FormatUtils.metaString(cat.metadata, "aturan_rokok", "-")
+                        val hargaJam = FormatUtils.metaLong(cat.metadata, "harga_per_jam", 0L)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceCard)
+                                .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                                .clickable { detailCat = cat }
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(cat.nama, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Row {
+                                    IconButton(
+                                        onClick = {
+                                            editingCat = cat
+                                            showForm = true
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = PurpleBright, modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(
+                                        onClick = { deleteCandidate = cat },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Delete, contentDescription = "Hapus", tint = CrimsonText, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                            Text(cat.deskripsi, color = TextSecondary, fontSize = 12.sp, maxLines = 2)
+                            Text(
+                                text = "Kapasitas: ${cat.kapasitas} kursi • ${FormatUtils.formatRupiah(cat.hargaPerKursi)}/kursi • ${FormatUtils.formatRupiah(hargaJam)}/jam",
+                                color = AmberText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Fasilitas: $fasilitas • Aturan: $aturan",
+                                color = TextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryFormDialog(
+    initial: Category?,
+    onDismiss: () -> Unit,
+    onSubmit: (String, String, Int, Long, Map<String, Any?>) -> Unit
+) {
+    var nama by remember { mutableStateOf(initial?.nama ?: "") }
+    var deskripsi by remember { mutableStateOf(initial?.deskripsi ?: "") }
+    var kapasitas by remember { mutableStateOf(initial?.kapasitas?.toString() ?: "4") }
+    var hargaKursi by remember { mutableStateOf(initial?.hargaPerKursi?.toString() ?: "25000") }
+    var hargaJam by remember {
+        mutableStateOf(FormatUtils.metaLong(initial?.metadata, "harga_per_jam", 75000L).toString())
+    }
+    var fasilitas by remember {
+        mutableStateOf(FormatUtils.metaString(initial?.metadata, "fasilitas", "Netflix, YouTube, AC"))
+    }
+    var aturanRokok by remember {
+        mutableStateOf(FormatUtils.metaString(initial?.metadata, "aturan_rokok", "VAPE ONLY"))
+    }
+    var ruanganListStr by remember {
+        val list = FormatUtils.metaStringList(initial?.metadata, "ruangan_list")
+        mutableStateOf(if (list.isNotEmpty()) list.joinToString(", ") else (initial?.nama ?: "VIP 9"))
+    }
+
+    var extraMeta by remember {
+        val excluded = setOf("harga_per_jam", "fasilitas", "aturan_rokok", "ruangan_list", "ruangan_detail")
+        val initialList: List<Pair<String, String>> = initial?.metadata?.entries
+            ?.filter { !excluded.contains(it.key) && it.value != null }
+            ?.map { it.key to it.value.toString() }
+            ?: emptyList()
+        mutableStateOf(initialList)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceCard,
+        title = {
+            Text(
+                text = if (initial == null) "Tambah Kategori" else "Edit Kategori",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DarkInputField(value = nama, onValueChange = { nama = it }, placeholder = "Nama Kategori")
+                DarkInputField(
+                    value = deskripsi,
+                    onValueChange = { deskripsi = it },
+                    placeholder = "Deskripsi",
+                    singleLine = false,
+                    maxLines = 2
+                )
+                DarkInputField(
+                    value = kapasitas,
+                    onValueChange = { kapasitas = it },
+                    label = "Kapasitas Kursi",
+                    placeholder = "4",
+                    keyboardType = KeyboardType.Number
+                )
+                DarkInputField(
+                    value = hargaKursi,
+                    onValueChange = { hargaKursi = it },
+                    label = "Harga per Kursi (Rp)",
+                    placeholder = "25000",
+                    keyboardType = KeyboardType.Number
+                )
+                DarkInputField(
+                    value = hargaJam,
+                    onValueChange = { hargaJam = it },
+                    label = "Tarif Sewa per Jam (Rp)",
+                    placeholder = "75000",
+                    keyboardType = KeyboardType.Number
+                )
+                DarkInputField(
+                    value = fasilitas,
+                    onValueChange = { fasilitas = it },
+                    label = "Fasilitas",
+                    placeholder = "PS5, Netflix, YouTube"
+                )
+                DarkInputField(
+                    value = aturanRokok,
+                    onValueChange = { aturanRokok = it },
+                    label = "Aturan Rokok",
+                    placeholder = "SMOKING / VAPE ONLY / NON-SMOKING"
+                )
+                DarkInputField(
+                    value = ruanganListStr,
+                    onValueChange = { ruanganListStr = it },
+                    label = "Daftar Nama Ruangan (pisahkan koma)",
+                    placeholder = "VIP 1, VIP 2"
+                )
+                DynamicMetadataEditor(entries = extraMeta, onEntriesChange = { extraMeta = it })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val meta = mutableMapOf<String, Any?>()
+                    initial?.metadata?.get("ruangan_detail")?.let { meta["ruangan_detail"] = it }
+                    extraMeta.filter { it.first.isNotBlank() && it.second.isNotBlank() }.forEach {
+                        meta[it.first] = it.second
+                    }
+                    meta["fasilitas"] = fasilitas.trim()
+                    meta["aturan_rokok"] = aturanRokok.trim()
+                    meta["harga_per_jam"] = hargaJam.toLongOrNull() ?: 0L
+                    meta["ruangan_list"] = ruanganListStr.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+                    onSubmit(
+                        nama,
+                        deskripsi,
+                        kapasitas.toIntOrNull() ?: 4,
+                        hargaKursi.toLongOrNull() ?: 0L,
+                        meta
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+            ) {
+                Text("Simpan", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal", color = TextSecondary) }
+        }
+    )

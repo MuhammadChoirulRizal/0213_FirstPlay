@@ -953,3 +953,229 @@ private fun MovieFormDialog(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("AKTIF", "NONAKTIF").forEach { s ->
+                        FilterChip(selected = statusTayang == s, onClick = { statusTayang = s }, label = { Text(s, fontSize = 11.sp) })
+                    }
+                }
+
+                DynamicMetadataEditor(entries = metaEntries, onEntriesChange = { metaEntries = it })
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val cleanMeta = metaEntries.filter { it.first.isNotBlank() && it.second.isNotBlank() }.toMap()
+                    onSubmit(
+                        judul,
+                        sinopsis,
+                        durasi.toIntOrNull() ?: 120,
+                        selectedCatId,
+                        posterUrl,
+                        ratingUsia,
+                        statusTayang,
+                        cleanMeta
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+            ) {
+                Text("Simpan", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal", color = TextSecondary) }
+        }
+    )
+}
+
+// ==========================================
+// 4. KELOLA BOOKINGS (CRUDS - Admin)
+// ==========================================
+@Composable
+fun AdminBookingsScreen(
+    uiState: AdminUiState,
+    onSearch: (String, String) -> Unit,
+    onUpdateStatus: (id: String, statusBooking: String, statusPembayaran: String) -> Unit,
+    onDeleteBooking: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tabs = remember { listOf("Semua", "Menunggu", "Aktif", "Dibatalkan") }
+    var selectedBooking by remember { mutableStateOf<Booking?>(null) }
+    var deleteCandidate by remember { mutableStateOf<Booking?>(null) }
+
+    selectedBooking?.let { booking ->
+        var nextStatus by remember(booking.idBooking) { mutableStateOf(booking.statusBooking) }
+        var nextPay by remember(booking.idBooking) { mutableStateOf(booking.statusPembayaran) }
+
+        AlertDialog(
+            onDismissRequest = { selectedBooking = null },
+            containerColor = SurfaceCard,
+            title = {
+                Text(booking.kodeBooking, color = TextPrimary, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Customer: ${booking.userNama ?: "-"} (${booking.userEmail ?: "-"})", color = TextSecondary, fontSize = 12.sp)
+                    Text("Film: ${booking.movieJudul ?: "-"}", color = TextSecondary, fontSize = 12.sp)
+                    Text("Ruangan: ${booking.namaRuang} • ${booking.tanggalTayang} (${booking.jamTayang})", color = TextSecondary, fontSize = 12.sp)
+                    Text("Kursi: ${booking.nomorKursi} • Total: ${FormatUtils.formatRupiah(booking.totalHarga)}", color = PurpleBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+                    Text("Status Booking", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("MENUNGGU", "DIKONFIRMASI", "DIBATALKAN").forEach { st ->
+                            FilterChip(
+                                selected = nextStatus == st,
+                                onClick = { nextStatus = st },
+                                label = { Text(st, fontSize = 10.sp) }
+                            )
+                        }
+                    }
+
+                    Text("Status Pembayaran", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("BELUM_BAYAR", "LUNAS").forEach { py ->
+                            FilterChip(
+                                selected = nextPay == py,
+                                onClick = { nextPay = py },
+                                label = { Text(py, fontSize = 10.sp) }
+                            )
+                        }
+                    }
+
+                    DynamicMetadataViewer(metadata = booking.metadata)
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUpdateStatus(booking.idBooking, nextStatus, nextPay)
+                        selectedBooking = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
+                ) {
+                    Text("Simpan Status", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedBooking = null }) {
+                    Text("Tutup", color = TextSecondary)
+                }
+            }
+        )
+    }
+
+    deleteCandidate?.let { b ->
+        ConfirmActionDialog(
+            title = "Hapus Booking Permanen",
+            message = "Hapus permanen data booking ${b.kodeBooking}?",
+            confirmText = "Hapus",
+            onConfirm = {
+                deleteCandidate = null
+                onDeleteBooking(b.idBooking)
+            },
+            onDismiss = { deleteCandidate = null }
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(BgMidnight)
+            .padding(horizontal = 20.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Kelola Booking",
+                color = TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = { onSearch(uiState.bookingSearchQuery, uiState.bookingStatusFilter) }) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = "Muat ulang booking",
+                    tint = TextPrimary
+                )
+            }
+        }
+        SearchBarDark(
+            query = uiState.bookingSearchQuery,
+            onQueryChange = { q -> onSearch(q, uiState.bookingStatusFilter) },
+            placeholder = "Cari kode booking, customer, ruangan..."
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(tabs) { tab ->
+                val active = uiState.bookingStatusFilter == tab
+                FilterChip(
+                    selected = active,
+                    onClick = { onSearch(uiState.bookingSearchQuery, tab) },
+                    label = { Text(tab, fontSize = 11.sp) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (uiState.bookings.isEmpty() && !uiState.isLoading) {
+            EmptyStateBox(message = "Data booking tidak ditemukan")
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 24.dp)
+            ) {
+                items(uiState.bookings, key = { it.idBooking }) { b ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(SurfaceCard)
+                            .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                            .clickable { selectedBooking = b }
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(b.kodeBooking, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                BookingStatusBadge(status = b.statusBooking)
+                                PaymentStatusBadge(status = b.statusPembayaran)
+                            }
+                        }
+                        Text("${b.userNama ?: "-"} (${b.userEmail ?: "-"})", color = TextSecondary, fontSize = 12.sp)
+                        Text("${b.namaRuang} • ${b.tanggalTayang} • ${b.jamTayang} • Kursi ${b.nomorKursi}", color = TextMuted, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(FormatUtils.formatRupiah(b.totalHarga), color = PurpleBright, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Row {
+                                TextButton(onClick = { selectedBooking = b }) {
+                                    Text("Kelola", color = PurpleBright, fontSize = 12.sp)
+                                }
+                                IconButton(
+                                    onClick = { deleteCandidate = b },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Hapus", tint = CrimsonText, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

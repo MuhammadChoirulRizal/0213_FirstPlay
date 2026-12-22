@@ -258,3 +258,188 @@ fun FirstPlayNavGraph(
                     onGetBaseUrl = { authViewModel.getCustomBaseUrl() },
                     onSaveBaseUrl = { url -> authViewModel.saveCustomBaseUrl(url) }
                 )
+            }
+
+            // ===== CUSTOMER FLOW =====
+            composable(Routes.CUSTOMER_HOME) {
+                CustomerHomeScreen(
+                    user = currentUser,
+                    uiState = customerState,
+                    onSearchChange = { customerViewModel.updateMovieSearch(it) },
+                    onGenreSelect = { customerViewModel.selectGenreFilter(it) },
+                    onSeeAllMovies = { navController.navigate(Routes.MOVIE_CATALOG) },
+                    onMovieClick = { movie ->
+                        customerViewModel.loadMovieDetail(movie.idMovie)
+                        navController.navigate(Routes.movieDetail(movie.idMovie))
+                    },
+                    onSeeAllCategories = {
+                        customerViewModel.loadScheduleBoard(categoryId = null)
+                        navController.navigate(Routes.SCHEDULE_BOARD)
+                    },
+                    onCategoryClick = { cat ->
+                        customerViewModel.loadScheduleBoard(categoryId = cat.idCategory)
+                        navController.navigate(Routes.SCHEDULE_BOARD)
+                    },
+                    onNotificationClick = {
+                        customerViewModel.loadMyBookings()
+                        navController.navigate(Routes.BOOKING_HISTORY)
+                    },
+                    onRefresh = { customerViewModel.loadHomeData() }
+                )
+            }
+
+            composable(Routes.MOVIE_CATALOG) {
+                MovieCatalogScreen(
+                    uiState = customerState,
+                    onBack = { navController.popBackStack() },
+                    onSearchChange = { customerViewModel.updateMovieSearch(it) },
+                    onGenreSelect = { customerViewModel.selectGenreFilter(it) },
+                    onCategoryFilterSelect = { customerViewModel.selectCategoryFilter(it) },
+                    onMovieClick = { movie ->
+                        customerViewModel.loadMovieDetail(movie.idMovie)
+                        navController.navigate(Routes.movieDetail(movie.idMovie))
+                    }
+                )
+            }
+
+            composable(
+                route = Routes.MOVIE_DETAIL,
+                arguments = listOf(navArgument("movieId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val movieId = backStackEntry.arguments?.getString("movieId").orEmpty()
+                LaunchedEffect(movieId) {
+                    if (customerState.selectedMovieDetail?.idMovie != movieId) {
+                        customerViewModel.loadMovieDetail(movieId)
+                    }
+                }
+                val movie = customerState.selectedMovieDetail
+                MovieDetailScreen(
+                    movie = movie,
+                    isBookmarked = movie != null && customerState.bookmarkedMovieIds.contains(movie.idMovie),
+                    isLoading = customerState.isLoading,
+                    onBack = { navController.popBackStack() },
+                    onToggleBookmark = { movie?.let { customerViewModel.toggleBookmark(it.idMovie) } },
+                    onSeeRoomSchedule = { selected ->
+                        customerViewModel.prepareBookingFromMovie(selected)
+                        navController.navigate(Routes.SCHEDULE_BOARD)
+                    }
+                )
+            }
+
+            composable(Routes.SCHEDULE_BOARD) {
+                LaunchedEffect(Unit) {
+                    if (customerState.scheduleBoard == null) {
+                        customerViewModel.loadScheduleBoard()
+                    }
+                }
+                ScheduleBoardScreen(
+                    uiState = customerState,
+                    onBack = { navController.popBackStack() },
+                    onDateSelect = { date -> customerViewModel.loadScheduleBoard(date = date) },
+                    onCategoryFilterSelect = { catId ->
+                        customerViewModel.loadScheduleBoard(categoryId = catId)
+                    },
+                    onSlotRangeSelected = { room, start, end ->
+                        customerViewModel.selectScheduleSlotRange(room, start, end)
+                    },
+                    onProceedToSeats = {
+                        navController.navigate(Routes.bookingFlow(2))
+                    },
+                    onRefresh = { customerViewModel.loadScheduleBoard() }
+                )
+            }
+
+            composable(
+                route = Routes.BOOKING_FLOW,
+                arguments = listOf(navArgument("step") { type = NavType.IntType })
+            ) { entry ->
+                val step = entry.arguments?.getInt("step") ?: 2
+                LaunchedEffect(Unit) {
+                    if (customerState.scheduleBoard == null) {
+                        customerViewModel.loadScheduleBoard()
+                    }
+                }
+                BookingFlowScreen(
+                    uiState = customerState,
+                    initialStep = step,
+                    onBack = { navController.popBackStack() },
+                    onSelectMovie = { customerViewModel.updateDraftMovie(it) },
+                    onSelectRoom = { customerViewModel.updateDraftRoom(it) },
+                    onDateSelect = { date -> customerViewModel.loadScheduleBoard(date = date) },
+                    onSlotRangeSelected = { room, start, end ->
+                        customerViewModel.selectScheduleSlotRange(room, start, end)
+                    },
+                    onToggleSeat = { customerViewModel.toggleSeat(it) },
+                    onNotesChange = { customerViewModel.updateDraftNotes(it) },
+                    onMetadataChange = { customerViewModel.updateDraftMetadata(it) },
+                    onAttachProof = { customerViewModel.attachLocalPaymentProof(it) },
+                    onValidationError = { msg -> customerViewModel.showError(msg) },
+                    onSubmitBooking = { customerViewModel.submitBooking() },
+                    onGoToHistory = {
+                        customerViewModel.loadMyBookings()
+                        navController.navigate(Routes.BOOKING_HISTORY) {
+                            popUpTo(Routes.CUSTOMER_HOME)
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.BOOKING_HISTORY) {
+                LaunchedEffect(Unit) {
+                    customerViewModel.loadMyBookings()
+                }
+                BookingHistoryScreen(
+                    uiState = customerState,
+                    onSearchChange = { customerViewModel.updateBookingSearch(it) },
+                    onStatusFilterSelect = { customerViewModel.selectBookingStatusFilter(it) },
+                    onBookingClick = { booking ->
+                        customerViewModel.loadBookingDetail(booking.idBooking)
+                        navController.navigate(Routes.bookingDetail(booking.idBooking))
+                    },
+                    onRefresh = { customerViewModel.loadMyBookings() }
+                )
+            }
+
+            composable(
+                route = Routes.BOOKING_DETAIL,
+                arguments = listOf(navArgument("bookingId") { type = NavType.StringType })
+            ) { entry ->
+                val bookingId = entry.arguments?.getString("bookingId").orEmpty()
+                LaunchedEffect(bookingId) {
+                    if (customerState.selectedBookingDetail?.idBooking != bookingId) {
+                        customerViewModel.loadBookingDetail(bookingId)
+                    }
+                }
+                BookingDetailScreen(
+                    booking = customerState.selectedBookingDetail,
+                    isLoading = customerState.isLoading,
+                    onBack = { navController.popBackStack() },
+                    onReschedule = { b ->
+                        customerViewModel.startReschedule(b)
+                        navController.navigate(Routes.bookingFlow(1))
+                    },
+                    onCancelBooking = { id -> customerViewModel.cancelBooking(id) },
+                    onSaveReceipt = { b -> customerViewModel.saveBookingReceiptLocally(b) }
+                )
+            }
+
+            composable(Routes.PROFILE) {
+                LaunchedEffect(Unit) {
+                    authViewModel.refreshProfile()
+                }
+                ProfileScreen(
+                    uiState = authState,
+                    onUpdateProfile = { nama, phone, meta ->
+                        authViewModel.updateProfile(nama, phone, meta)
+                    },
+                    onSavePhoto = { uri -> authViewModel.saveLocalProfilePhoto(uri) },
+                    onChangePassword = { oldP, newP, confP ->
+                        authViewModel.changePassword(oldP, newP, confP)
+                    },
+                    onLogout = { authViewModel.logout() },
+                    onDeleteAccount = { authViewModel.deleteAccount() },
+                    onGetBaseUrl = { authViewModel.getCustomBaseUrl() },
+                    onSaveBaseUrl = { url -> authViewModel.saveCustomBaseUrl(url) }
+                )
+            }
+

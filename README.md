@@ -1,0 +1,6 @@
+# 0213_FirstPlay - Aplikasi Android (Jetpack Compose & MVVM)
+
+## Catatan Progress Mingguan
+| Minggu | Target & Progress | Status |
+| :--- | :--- | :--- |
+| Minggu 1 | Setup proyek Compose Material 3, model data, EncryptedTokenStore, Retrofit & Repository | Selesai |

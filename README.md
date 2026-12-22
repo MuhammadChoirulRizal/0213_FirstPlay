@@ -4,3 +4,4 @@
 | Minggu | Target & Progress | Status |
 | :--- | :--- | :--- |
 | Minggu 1 | Setup proyek Compose Material 3, model data, EncryptedTokenStore, Retrofit & Repository | Selesai |
+| Minggu 2 | Komponen UI reusable, ViewModels (StateFlow), AuthScreen, dan ProfileScreen | Selesai |

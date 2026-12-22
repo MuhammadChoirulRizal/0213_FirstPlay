@@ -68,3 +68,96 @@ data class User(
     @SerializedName("updated_at") val updatedAt: String? = null
 )
 
+data class Category(
+    @SerializedName("id_category") val idCategory: String = "",
+    val nama: String = "",
+    val deskripsi: String = "",
+    val kapasitas: Int = 4,
+    @SerializedName("harga_per_kursi") val hargaPerKursi: Long = 0L,
+    val metadata: Map<String, Any?> = emptyMap(),
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null
+)
+
+data class Movie(
+    @SerializedName("id_movie") val idMovie: String = "",
+    val judul: String = "",
+    val sinopsis: String = "",
+    @SerializedName("durasi_menit") val durasiMenit: Int = 120,
+    @SerializedName("id_category") val idCategory: String = "",
+    @SerializedName("category_nama") val categoryNama: String? = null,
+    @SerializedName("poster_url") val posterUrl: String = "",
+    @SerializedName("rating_usia") val ratingUsia: String = "SU",
+    @SerializedName("status_tayang") val statusTayang: String = "AKTIF",
+    val metadata: Map<String, Any?> = emptyMap(),
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null
+)
+
+data class Booking(
+    @SerializedName("id_booking") val idBooking: String = "",
+    @SerializedName("kode_booking") val kodeBooking: String = "",
+    @SerializedName("id_user") val idUser: String = "",
+    @SerializedName("user_nama") val userNama: String? = null,
+    @SerializedName("user_email") val userEmail: String? = null,
+    @SerializedName("id_movie") val idMovie: String = "",
+    @SerializedName("movie_judul") val movieJudul: String? = null,
+    @SerializedName("movie_poster") val moviePoster: String? = null,
+    @SerializedName("id_category") val idCategory: String = "",
+    @SerializedName("category_nama") val categoryNama: String? = null,
+    @SerializedName("harga_per_kursi") val hargaPerKursi: Long? = null,
+    val kapasitas: Int? = null,
+    @SerializedName("category_metadata") val categoryMetadata: Map<String, Any?>? = null,
+    @SerializedName("nama_ruang") val namaRuang: String = "",
+    @SerializedName("tanggal_tayang") val tanggalTayang: String = "",
+    @SerializedName("jam_tayang") val jamTayang: String = "",
+    @SerializedName("nomor_kursi") val nomorKursi: String = "",
+    @SerializedName("jumlah_kursi") val jumlahKursi: Int = 1,
+    @SerializedName("total_harga") val totalHarga: Long = 0L,
+    @SerializedName("status_booking") val statusBooking: String = "MENUNGGU",
+    @SerializedName("status_pembayaran") val statusPembayaran: String = "BELUM_BAYAR",
+    val metadata: Map<String, Any?> = emptyMap(),
+    @SerializedName("created_at") val createdAt: String? = null,
+    @SerializedName("updated_at") val updatedAt: String? = null
+)
+
+data class ScheduleSlot(
+    @SerializedName("slot_time") val slotTime: String = "",
+    @SerializedName("op_minutes") val opMinutes: Int = 600,
+    val status: String = "TERSEDIA",
+    @SerializedName("occupied_seats") val occupiedSeats: List<String> = emptyList()
+)
+
+data class RoomSchedule(
+    @SerializedName("nama_ruang") val namaRuang: String = "",
+    @SerializedName("id_category") val idCategory: String = "",
+    @SerializedName("category_nama") val categoryNama: String = "",
+    val kapasitas: Int = 4,
+    @SerializedName("harga_per_kursi") val hargaPerKursi: Long = 0L,
+    @SerializedName("harga_per_jam") val hargaPerJam: Long = 0L,
+    @JsonAdapter(FlexibleStringAdapter::class)
+    val fasilitas: String = "",
+    @SerializedName("aturan_rokok")
+    @JsonAdapter(FlexibleStringAdapter::class)
+    val aturanRokok: String = "",
+    @SerializedName("jam_buka") val jamBuka: String = "10:00",
+    @SerializedName("jam_tutup") val jamTutup: String = "03:00",
+    val slots: List<ScheduleSlot> = emptyList()
+)
+
+data class ScheduleBoardData(
+    val date: String = "",
+    val hari: String = "",
+    @SerializedName("time_slots") val timeSlots: List<String> = emptyList(),
+    val rooms: List<RoomSchedule> = emptyList()
+)
+
+data class AdminStats(
+    @SerializedName("total_users") val totalUsers: Int = 0,
+    @SerializedName("today_bookings") val todayBookings: Int = 0,
+    @SerializedName("total_bookings") val totalBookings: Int = 0,
+    @SerializedName("today_revenue") val todayRevenue: Long = 0L,
+    @SerializedName("total_movies") val totalMovies: Int = 0,
+    @SerializedName("recent_bookings") val recentBookings: List<Booking> = emptyList()
+)
+

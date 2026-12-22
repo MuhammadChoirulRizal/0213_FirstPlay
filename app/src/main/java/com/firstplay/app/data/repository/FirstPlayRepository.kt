@@ -184,3 +184,49 @@ class FirstPlayRepository(
         parseUnitResponse(api.deleteMovie(id))
     }
 
+    // 5. Bookings & Schedule Board CRUDS
+    suspend fun getScheduleBoard(
+        date: String,
+        categoryId: String? = null,
+        room: String? = null,
+        excludeBookingId: String? = null
+    ): ApiResult<ScheduleBoardData> = safeCall {
+        parseResponse(
+            api.getScheduleBoard(
+                date = date,
+                categoryId = categoryId?.takeIf { it.isNotBlank() },
+                room = room?.takeIf { it.isNotBlank() },
+                excludeBookingId = excludeBookingId?.takeIf { it.isNotBlank() }
+            )
+        )
+    }
+
+    suspend fun getAdminStats(date: String? = null): ApiResult<AdminStats> = safeCall {
+        parseResponse(api.getAdminStats(date))
+    }
+
+    suspend fun getBookings(q: String? = null, status: String? = null): ApiResult<List<Booking>> = safeCall {
+        parseResponse(
+            api.getBookings(
+                q = q?.takeIf { it.isNotBlank() },
+                status = status?.takeIf { it.isNotBlank() && it != "Semua" }
+            )
+        )
+    }
+
+    suspend fun getBookingById(id: String): ApiResult<Booking> = safeCall {
+        parseResponse(api.getBookingById(id))
+    }
+
+    suspend fun createBooking(req: CreateBookingRequest): ApiResult<Booking> = safeCall {
+        parseResponse(api.createBooking(req))
+    }
+
+    suspend fun updateBooking(id: String, req: UpdateBookingRequest): ApiResult<Booking> = safeCall {
+        parseResponse(api.updateBooking(id, req))
+    }
+
+    suspend fun deleteBooking(id: String, mode: String? = null): ApiResult<Booking> = safeCall {
+        parseResponse(api.deleteBooking(id, mode))
+    }
+}

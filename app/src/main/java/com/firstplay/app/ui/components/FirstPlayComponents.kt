@@ -392,3 +392,146 @@ fun DynamicMetadataViewer(
         }
     }
 }
+
+/**
+ * Editor field dinamis JSONB (REQ-33) agar user/Admin dapat menambah, mengubah, dan menghapus field metadata.
+ */
+@Composable
+fun DynamicMetadataEditor(
+    entries: List<Pair<String, String>>,
+    onEntriesChange: (List<Pair<String, String>>) -> Unit,
+    title: String = "Field Dinamis (Metadata)",
+    modifier: Modifier = Modifier
+) {
+    var newKey by remember { mutableStateOf("") }
+    var newValue by remember { mutableStateOf("") }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(SurfaceDark)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = title,
+            color = TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        entries.forEachIndexed { idx, (k, v) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = k,
+                    color = PurpleBright,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(0.35f)
+                )
+                OutlinedTextField(
+                    value = v,
+                    onValueChange = { updated ->
+                        val mutable = entries.toMutableList()
+                        mutable[idx] = k to updated
+                        onEntriesChange(mutable)
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SurfaceInput,
+                        unfocusedContainerColor = SurfaceInput,
+                        focusedBorderColor = PurpleBright,
+                        unfocusedBorderColor = BorderSubtle,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    ),
+                    modifier = Modifier.weight(0.55f)
+                )
+                IconButton(
+                    onClick = {
+                        val mutable = entries.toMutableList()
+                        mutable.removeAt(idx)
+                        onEntriesChange(mutable)
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Hapus field",
+                        tint = CrimsonText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedTextField(
+                value = newKey,
+                onValueChange = { newKey = it },
+                placeholder = { Text("Nama field", color = TextMuted, fontSize = 12.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = SurfaceInput,
+                    unfocusedContainerColor = SurfaceInput,
+                    focusedBorderColor = PurpleBright,
+                    unfocusedBorderColor = BorderSubtle,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
+                ),
+                modifier = Modifier.weight(0.42f)
+            )
+            OutlinedTextField(
+                value = newValue,
+                onValueChange = { newValue = it },
+                placeholder = { Text("Nilai", color = TextMuted, fontSize = 12.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = SurfaceInput,
+                    unfocusedContainerColor = SurfaceInput,
+                    focusedBorderColor = PurpleBright,
+                    unfocusedBorderColor = BorderSubtle,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
+                ),
+                modifier = Modifier.weight(0.43f)
+            )
+            IconButton(
+                onClick = {
+                    val k = newKey.trim().lowercase().replace(' ', '_')
+                    val v = newValue.trim()
+                    if (k.isNotEmpty() && v.isNotEmpty()) {
+                        val filtered = entries.filterNot { it.first == k }
+                        onEntriesChange(filtered + (k to v))
+                        newKey = ""
+                        newValue = ""
+                    }
+                },
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(PurplePrimary)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Tambah field dinamis",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}

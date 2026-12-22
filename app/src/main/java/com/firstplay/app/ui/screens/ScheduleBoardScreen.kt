@@ -276,3 +276,186 @@ fun ScheduleBoardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LegendDot(color = EmeraldAvailable, label = "Tersedia")
+                LegendDot(color = CrimsonBooked, label = "Terpesan")
+                LegendDot(color = SlateMaint, label = "Maintenance")
+                LegendDot(color = PurpleBright, label = "Dipilih")
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (uiState.isLoading && board == null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = PurpleBright)
+                }
+            } else if (board == null || board.rooms.isEmpty()) {
+                Box(modifier = Modifier.padding(16.dp)) {
+                    EmptyStateBox(message = "Belum ada ruangan pada kategori ini")
+                }
+            } else {
+                // Header Tabel Matriks (Waktu | Ruangan 1 | Ruangan 2 | ...)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(SurfaceDark)
+                        .border(1.dp, BorderSubtle)
+                        .padding(vertical = 8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .width(74.dp)
+                            .padding(start = 12.dp),
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        Text("Waktu", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("(30 Menit)", color = TextMuted, fontSize = 10.sp)
+                    }
+
+                    Row(modifier = Modifier.horizontalScroll(hScroll)) {
+                        board.rooms.forEach { room ->
+                            Column(
+                                modifier = Modifier
+                                    .width(104.dp)
+                                    .padding(horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = room.namaRuang,
+                                    color = TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "(1-${room.kapasitas} org)",
+                                    color = TextSecondary,
+                                    fontSize = 10.sp
+                                )
+                                Text(
+                                    text = room.aturanRokok,
+                                    color = PurpleBright,
+                                    fontSize = 9.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Matrix rows (10:00 -> 03:00)
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 12.dp)
+                ) {
+                    items(board.timeSlots.size) { rowIdx ->
+                        val timeLabel = board.timeSlots[rowIdx]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = timeLabel,
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .width(74.dp)
+                                    .padding(start = 14.dp)
+                            )
+
+                            Row(modifier = Modifier.horizontalScroll(hScroll)) {
+                                board.rooms.forEach { room ->
+                                    val slot = room.slots.getOrNull(rowIdx)
+                                    val slotOp = slot?.opMinutes ?: 0
+                                    val isSelected = pickingRoom?.namaRuang == room.namaRuang &&
+                                        startOpMin != null &&
+                                        endOpMin != null &&
+                                        slotOp in startOpMin!! until endOpMin!!
+
+                                    val (bg, fg, label) = when {
+                                        isSelected -> Triple(PurplePrimary, Color.White, "Dipilih")
+                                        slot?.status == "TERSEDIA" -> Triple(EmeraldBg, EmeraldText, "Tersedia")
+                                        slot?.status == "TERPESAN" -> Triple(CrimsonBg, CrimsonText, "Terpesan")
+                                        else -> Triple(SlateMaintBg, TextSecondary, "Maint.")
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .width(104.dp)
+                                            .padding(horizontal = 4.dp)
+                                            .height(34.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(bg)
+                                            .border(
+                                                1.dp,
+                                                if (isSelected) PurpleBright else Color.Transparent,
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .clickable(enabled = slot?.status == "TERSEDIA") {
+                                                if (slot == null) return@clickable
+                                                if (pickingRoom?.namaRuang != room.namaRuang || startOpMin == null) {
+                                                    pickingRoom = room
+                                                    startOpMin = slot.opMinutes
+                                                    endOpMin = slot.opMinutes + 30
+                                                    localHint = "Tap slot akhir di ${room.namaRuang} untuk memperpanjang durasi"
+                                                } else if (slot.opMinutes < startOpMin!!) {
+                                                    startOpMin = slot.opMinutes
+                                                    endOpMin = slot.opMinutes + 30
+                                                } else {
+                                                    val candidateEnd = slot.opMinutes + 30
+                                                    val allValid = room.slots
+                                                        .filter { it.opMinutes in startOpMin!! until candidateEnd }
+                                                        .all { it.status == "TERSEDIA" }
+                                                    if (allValid) {
+                                                        endOpMin = candidateEnd
+                                                        localHint = null
+                                                    } else {
+                                                        pickingRoom = room
+                                                        startOpMin = slot.opMinutes
+                                                        endOpMin = slot.opMinutes + 30
+                                                        localHint = "Rentang melewati slot terpesan; direset ke slot baru"
+                                                    }
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = fg,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(text = label, color = TextSecondary, fontSize = 11.sp)
+    }
+}

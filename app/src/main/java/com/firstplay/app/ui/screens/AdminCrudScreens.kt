@@ -620,3 +620,336 @@ private fun CategoryFormDialog(
             TextButton(onClick = onDismiss) { Text("Batal", color = TextSecondary) }
         }
     )
+}
+
+// ==========================================
+// 3. KELOLA MOVIES (CRUDS - Admin + Local File)
+// ==========================================
+@Composable
+fun AdminMoviesScreen(
+    uiState: AdminUiState,
+    onSearch: (String, String?) -> Unit,
+    onPickPoster: (Uri) -> Unit,
+    onClearPoster: () -> Unit,
+    onSaveMovie: (
+        editingId: String?,
+        judul: String,
+        sinopsis: String,
+        durasiMenit: Int,
+        idCategory: String,
+        posterUrl: String,
+        ratingUsia: String,
+        statusTayang: String,
+        metadata: Map<String, Any?>
+    ) -> Unit,
+    onDeleteMovie: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var editingMovie by remember { mutableStateOf<Movie?>(null) }
+    var showForm by remember { mutableStateOf(false) }
+    var detailMovie by remember { mutableStateOf<Movie?>(null) }
+    var deleteCandidate by remember { mutableStateOf<Movie?>(null) }
+
+    detailMovie?.let { movie ->
+        AlertDialog(
+            onDismissRequest = { detailMovie = null },
+            containerColor = SurfaceCard,
+            title = { Text(movie.judul, color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PosterAsyncImage(
+                        pathOrUrl = movie.posterUrl,
+                        contentDescription = movie.judul,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(170.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    Text(
+                        text = "${movie.categoryNama ?: "-"} • ${FormatUtils.formatDuration(movie.durasiMenit)} • ${movie.ratingUsia} • ${movie.statusTayang}",
+                        color = PurpleBright,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(movie.sinopsis, color = TextSecondary, fontSize = 13.sp)
+                    DynamicMetadataViewer(metadata = movie.metadata)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { detailMovie = null }) {
+                    Text("Tutup", color = PurpleBright)
+                }
+            }
+        )
+    }
+
+    val posterPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) onPickPoster(uri)
+    }
+
+    if (showForm) {
+        MovieFormDialog(
+            initial = editingMovie,
+            categories = uiState.categories,
+            pickedLocalPoster = uiState.pickedLocalPosterPath,
+            onPickLocalPoster = { posterPicker.launch("image/*") },
+            onDismiss = {
+                onClearPoster()
+                showForm = false
+            },
+            onSubmit = { judul, sinopsis, durasi, catId, poster, rating, status, meta ->
+                onSaveMovie(editingMovie?.idMovie, judul, sinopsis, durasi, catId, poster, rating, status, meta)
+                showForm = false
+            }
+        )
+    }
+
+    deleteCandidate?.let { movie ->
+        ConfirmActionDialog(
+            title = "Hapus Film",
+            message = "Hapus film ${movie.judul}? Penghapusan ditolak jika masih ada booking aktif.",
+            confirmText = "Hapus",
+            onConfirm = {
+                deleteCandidate = null
+                onDeleteMovie(movie.idMovie)
+            },
+            onDismiss = { deleteCandidate = null }
+        )
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = BgMidnight,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    editingMovie = null
+                    onClearPoster()
+                    showForm = true
+                },
+                containerColor = PurplePrimary,
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = "Tambah Film")
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp)
+        ) {
+            Text(
+                text = "Kelola Film (Katalog)",
+                color = TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 14.dp)
+            )
+            SearchBarDark(
+                query = uiState.movieSearchQuery,
+                onQueryChange = { q -> onSearch(q, uiState.movieCategoryFilterId) },
+                placeholder = "Cari judul atau sinopsis film..."
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    val active = uiState.movieCategoryFilterId == null
+                    FilterChip(
+                        selected = active,
+                        onClick = { onSearch(uiState.movieSearchQuery, null) },
+                        label = { Text("Semua", fontSize = 11.sp) }
+                    )
+                }
+                items(uiState.categories, key = { it.idCategory }) { cat ->
+                    val active = uiState.movieCategoryFilterId == cat.idCategory
+                    FilterChip(
+                        selected = active,
+                        onClick = { onSearch(uiState.movieSearchQuery, cat.idCategory) },
+                        label = { Text(cat.nama, fontSize = 11.sp) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (uiState.movies.isEmpty() && !uiState.isLoading) {
+                EmptyStateBox(message = "Film tidak ditemukan")
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(uiState.movies, key = { it.idMovie }) { movie ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(SurfaceCard)
+                                .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                                .clickable { detailMovie = movie }
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PosterAsyncImage(
+                                pathOrUrl = movie.posterUrl,
+                                contentDescription = movie.judul,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .height(88.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(SurfaceDark)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    movie.judul,
+                                    color = TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${movie.categoryNama ?: "-"} • ${FormatUtils.formatDuration(movie.durasiMenit)} • ${movie.ratingUsia}",
+                                    color = TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                StatusBadge(
+                                    label = movie.statusTayang,
+                                    bgColor = if (movie.statusTayang == "AKTIF") EmeraldBg else CrimsonBg,
+                                    textColor = if (movie.statusTayang == "AKTIF") EmeraldText else CrimsonText
+                                )
+                            }
+                            Column {
+                                IconButton(
+                                    onClick = {
+                                        editingMovie = movie
+                                        onClearPoster()
+                                        showForm = true
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = PurpleBright, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(
+                                    onClick = { deleteCandidate = movie },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Hapus", tint = CrimsonText, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MovieFormDialog(
+    initial: Movie?,
+    categories: List<Category>,
+    pickedLocalPoster: String?,
+    onPickLocalPoster: () -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: (String, String, Int, String, String, String, String, Map<String, Any?>) -> Unit
+) {
+    var judul by remember { mutableStateOf(initial?.judul ?: "") }
+    var sinopsis by remember { mutableStateOf(initial?.sinopsis ?: "") }
+    var durasi by remember { mutableStateOf(initial?.durasiMenit?.toString() ?: "120") }
+    var selectedCatId by remember { mutableStateOf(initial?.idCategory ?: categories.firstOrNull()?.idCategory.orEmpty()) }
+    var posterUrl by remember(pickedLocalPoster) {
+        mutableStateOf(pickedLocalPoster ?: initial?.posterUrl ?: "")
+    }
+    var ratingUsia by remember { mutableStateOf(initial?.ratingUsia ?: "13+") }
+    var statusTayang by remember { mutableStateOf(initial?.statusTayang ?: "AKTIF") }
+    var metaEntries by remember {
+        mutableStateOf(
+            initial?.metadata?.entries?.map { it.key to (it.value?.toString() ?: "") }
+                ?: listOf("genre" to "Action", "tahun" to "2026", "rating" to "8.5")
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceCard,
+        title = {
+            Text(
+                text = if (initial == null) "Tambah Film" else "Edit Film",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DarkInputField(value = judul, onValueChange = { judul = it }, placeholder = "Judul Film")
+                DarkInputField(
+                    value = sinopsis,
+                    onValueChange = { sinopsis = it },
+                    placeholder = "Sinopsis",
+                    singleLine = false,
+                    maxLines = 3
+                )
+                DarkInputField(
+                    value = durasi,
+                    onValueChange = { durasi = it },
+                    label = "Durasi (menit)",
+                    placeholder = "120",
+                    keyboardType = KeyboardType.Number
+                )
+
+                Text("Kategori Ruangan", color = TextSecondary, fontSize = 12.sp)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(categories) { cat ->
+                        FilterChip(
+                            selected = selectedCatId == cat.idCategory,
+                            onClick = { selectedCatId = cat.idCategory },
+                            label = { Text(cat.nama, fontSize = 11.sp) }
+                        )
+                    }
+                }
+
+                DarkInputField(
+                    value = posterUrl,
+                    onValueChange = { posterUrl = it },
+                    label = "URL Poster / Path File Lokal",
+                    placeholder = "https://... atau pilih dari galeri"
+                )
+                if (posterUrl.isNotBlank()) {
+                    PosterAsyncImage(
+                        pathOrUrl = posterUrl,
+                        contentDescription = "Preview Poster",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                }
+                DarkOutlinedButton(
+                    text = "Pilih Poster dari Penyimpanan Lokal",
+                    icon = Icons.Filled.UploadFile,
+                    onClick = onPickLocalPoster,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("SU", "13+", "17+").forEach { r ->
+                        FilterChip(selected = ratingUsia == r, onClick = { ratingUsia = r }, label = { Text(r, fontSize = 11.sp) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("AKTIF", "NONAKTIF").forEach { s ->

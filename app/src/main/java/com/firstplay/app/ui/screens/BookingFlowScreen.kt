@@ -350,3 +350,242 @@ private fun BookingStepperHeader(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
+                    text = label,
+                    color = if (active) TextPrimary else TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                )
+            }
+
+            if (idx < steps.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = 16.dp, start = 4.dp, end = 4.dp)
+                        .height(2.dp)
+                        .background(if (idx < currentStep) PurpleBright else BorderSubtle)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepSelectRoomAndMovie(
+    uiState: CustomerUiState,
+    onSelectMovie: (Movie) -> Unit,
+    onSelectRoom: (RoomSchedule) -> Unit
+) {
+    val draft = uiState.bookingDraft
+    val rooms = uiState.scheduleBoard?.rooms.orEmpty()
+
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Pilih Layanan Tontonan (Film)", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(uiState.movies, key = { it.idMovie }) { movie ->
+                val selected = draft.selectedMovie?.idMovie == movie.idMovie
+                Column(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) PurpleSoftBg else SurfaceCard)
+                        .border(
+                            1.5.dp,
+                            if (selected) PurpleBright else BorderSubtle,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { onSelectMovie(movie) }
+                        .padding(8.dp)
+                ) {
+                    PosterAsyncImage(
+                        pathOrUrl = movie.posterUrl,
+                        contentDescription = movie.judul,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = movie.judul,
+                        color = TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Text("Pilih Ruangan", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (rooms.isEmpty()) {
+            EmptyStateBox(message = "Memuat daftar ruangan...")
+        } else {
+            rooms.forEach { room ->
+                val selected = draft.selectedRoom?.namaRuang == room.namaRuang
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) PurpleSoftBg else SurfaceCard)
+                        .border(
+                            1.5.dp,
+                            if (selected) PurpleBright else BorderSubtle,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onSelectRoom(room) }
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${room.namaRuang} (${room.categoryNama})",
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${room.fasilitas} • ${room.aturanRokok}",
+                            color = TextSecondary,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = "Kapasitas ${room.kapasitas} kursi • ${FormatUtils.formatRupiah(room.hargaPerKursi)}/kursi",
+                            color = PurpleBright,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.MeetingRoom,
+                        contentDescription = null,
+                        tint = if (selected) PurpleBright else TextMuted
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepSelectDateTime(
+    uiState: CustomerUiState,
+    onDateSelect: (String) -> Unit,
+    onSlotRangeSelected: (RoomSchedule, String, String) -> Unit
+) {
+    val draft = uiState.bookingDraft
+    val dates = remember { FormatUtils.buildUpcomingDates(7) }
+    val room = uiState.scheduleBoard?.rooms?.find { it.namaRuang == draft.selectedRoom?.namaRuang }
+        ?: draft.selectedRoom
+
+    var startMin by remember(draft.startSlot) {
+        mutableStateOf(draft.startSlot?.let { FormatUtils.toOperationalMinutes(it) })
+    }
+    var endMin by remember(draft.endSlot) {
+        mutableStateOf(draft.endSlot?.let { FormatUtils.toOperationalMinutes(it) })
+    }
+
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Pilih Tanggal", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(dates) { item ->
+                val selected = uiState.scheduleDate == item.apiDate
+                Column(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) PurplePrimary else SurfaceCard)
+                        .border(1.dp, if (selected) PurpleBright else BorderSubtle, RoundedCornerShape(12.dp))
+                        .clickable { onDateSelect(item.apiDate) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(item.dayName, color = if (selected) Color.White else TextSecondary, fontSize = 11.sp)
+                    Text(item.dayMonth, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (room == null) {
+            EmptyStateBox(message = "Pilih ruangan pada langkah 1 terlebih dahulu")
+        } else {
+            Text(
+                text = "Pilih Slot 30 Menit (${room.namaRuang})",
+                color = TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            // Grid 4 kolom slot waktu
+            val rows = room.slots.chunked(4)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEach { chunk ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        chunk.forEach { slot ->
+                            val isSelected = startMin != null && endMin != null &&
+                                slot.opMinutes in startMin!! until endMin!!
+                            val (bg, fg) = when {
+                                isSelected -> PurplePrimary to Color.White
+                                slot.status == "TERSEDIA" -> EmeraldBg to EmeraldText
+                                slot.status == "TERPESAN" -> CrimsonBg to CrimsonText
+                                else -> SlateMaintBg to TextMuted
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(bg)
+                                    .border(1.dp, if (isSelected) PurpleBright else BorderSubtle, RoundedCornerShape(10.dp))
+                                    .clickable(enabled = slot.status == "TERSEDIA") {
+                                        if (startMin == null || slot.opMinutes < startMin!!) {
+                                            startMin = slot.opMinutes
+                                            endMin = slot.opMinutes + 30
+                                        } else {
+                                            val candidateEnd = slot.opMinutes + 30
+                                            val valid = room.slots
+                                                .filter { it.opMinutes in startMin!! until candidateEnd }
+                                                .all { it.status == "TERSEDIA" }
+                                            if (valid) {
+                                                endMin = candidateEnd
+                                            } else {
+                                                startMin = slot.opMinutes
+                                                endMin = slot.opMinutes + 30
+                                            }
+                                        }
+                                        onSlotRangeSelected(
+                                            room,
+                                            FormatUtils.formatClock(startMin!!),
+                                            FormatUtils.formatClock(endMin!!)
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = slot.slotTime,
+                                    color = fg,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        repeat(4 - chunk.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

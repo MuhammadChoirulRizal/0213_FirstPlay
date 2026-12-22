@@ -589,3 +589,185 @@ private fun StepSelectDateTime(
         }
     }
 }
+
+@Composable
+private fun StepSelectSeats(
+    uiState: CustomerUiState,
+    showRoomPreview: Boolean,
+    onToggleRoomPreview: () -> Unit,
+    onToggleSeat: (String) -> Unit
+) {
+    val draft = uiState.bookingDraft
+    val room = draft.selectedRoom
+    val category = draft.selectedCategory
+    val kapasitas = room?.kapasitas ?: category?.kapasitas ?: 8
+    val seatRows = remember(kapasitas) { FormatUtils.generateSeatRows(kapasitas) }
+
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Card Ringkasan Pilihan (kiri di tablet / atas di portrait)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Ringkasan Pilihan",
+                color = TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            SummaryRowPair("Film", draft.selectedMovie?.judul ?: "-")
+            SummaryRowPair("Kategori", category?.nama ?: "-")
+            SummaryRowPair("Ruangan", room?.namaRuang ?: "-")
+            SummaryRowPair("Tanggal", FormatUtils.formatDisplayDate(draft.selectedDate))
+            SummaryRowPair(
+                "Waktu",
+                if (draft.startSlot != null && draft.endSlot != null) {
+                    "${draft.startSlot} - ${draft.endSlot} (${FormatUtils.formatBookingDuration(draft.durationMinutes)})"
+                } else "-"
+            )
+            SummaryRowPair("Kapasitas", "1 - $kapasitas orang")
+        }
+
+        // Card Pilih Kursi
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Pilih Kursi",
+                color = TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Legend
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SeatLegendItem(EmeraldAvailable, "Tersedia")
+                SeatLegendItem(PurplePrimary, "Dipilih")
+                SeatLegendItem(CrimsonBooked, "Terpesan")
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Layar indicator
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(22.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(SurfaceDark)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("LAYAR / SCREEN TV", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Seat rows A, B, C...
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                seatRows.forEach { (rowLetter, seats) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = rowLetter,
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(24.dp)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            seats.forEach { code ->
+                                val isOccupied = draft.occupiedSeats.contains(code)
+                                val isSelected = draft.selectedSeats.contains(code)
+                                val (bg, border, fg) = when {
+                                    isOccupied -> Triple(CrimsonBg, CrimsonBooked, CrimsonText)
+                                    isSelected -> Triple(PurplePrimary, PurpleGlow, Color.White)
+                                    else -> Triple(EmeraldBg, EmeraldAvailable, EmeraldText)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 52.dp, height = 42.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(bg)
+                                        .border(1.5.dp, border, RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !isOccupied) { onToggleSeat(code) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = code,
+                                        color = fg,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            TextButton(onClick = onToggleRoomPreview) {
+                Icon(
+                    imageVector = Icons.Filled.MeetingRoom,
+                    contentDescription = null,
+                    tint = PurpleBright,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (showRoomPreview) "Tutup tampilan ruangan" else "Tampilan ruangan",
+                    color = PurpleBright,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (showRoomPreview && room != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceDark)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${room.namaRuang} • ${room.categoryNama}",
+                        color = TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("Fasilitas: ${room.fasilitas}", color = TextSecondary, fontSize = 12.sp)
+                    Text("Aturan Rokok: ${room.aturanRokok}", color = EmeraldText, fontSize = 12.sp)
+                    Text("Jam Operasional: ${room.jamBuka} – ${room.jamTutup}", color = TextMuted, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepConfirmBooking(

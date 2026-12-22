@@ -79,7 +79,6 @@ fun AuthScreen(
                     colors = listOf(Color(0xFF13112B), BgMidnight, BgMidnight)
                 )
             )
-            .systemBarsPadding()
     ) {
         Column(
             modifier = Modifier

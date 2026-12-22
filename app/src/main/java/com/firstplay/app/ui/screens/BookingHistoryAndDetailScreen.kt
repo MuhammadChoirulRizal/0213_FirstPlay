@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -128,7 +130,7 @@ fun BookingHistoryScreen(
             }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(uiState.bookings, key = { it.idBooking }) { booking ->
@@ -247,6 +249,7 @@ fun BookingDetailScreen(
 
     Scaffold(
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (booking.statusBooking != "DIBATALKAN") {
                 Row(
@@ -254,8 +257,7 @@ fun BookingDetailScreen(
                         .fillMaxWidth()
                         .background(BgElevated)
                         .border(1.dp, BorderSubtle)
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
-                        .navigationBarsPadding(),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     DarkOutlinedButton(
@@ -269,9 +271,17 @@ fun BookingDetailScreen(
                             .weight(1f)
                             .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CrimsonBooked)
                     ) {
-                        Text("Batalkan Pesanan", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(
+                            text = "Batalkan",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -458,14 +468,22 @@ fun BookingDetailScreen(
 private fun DetailPairRow(label: String, value: String, isHighlight: Boolean = false) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Text(text = label, color = TextSecondary, fontSize = 13.sp)
+        Text(
+            text = label,
+            color = TextSecondary,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(0.4f)
+        )
         Text(
             text = value,
             color = if (isHighlight) PurpleBright else TextPrimary,
             fontSize = if (isHighlight) 15.sp else 13.sp,
-            fontWeight = if (isHighlight) FontWeight.Bold else FontWeight.SemiBold
+            fontWeight = if (isHighlight) FontWeight.Bold else FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.6f)
         )
     }
 }

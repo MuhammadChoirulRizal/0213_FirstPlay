@@ -259,6 +259,7 @@ private fun AdminKpiCard(
 ) {
     Column(
         modifier = modifier
+            .heightIn(min = 96.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(SurfaceCard)
             .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
@@ -269,7 +270,7 @@ private fun AdminKpiCard(
         Text(
             text = value,
             color = valueColor,
-            fontSize = 20.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -336,7 +337,7 @@ private fun RecentBookingAdminRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
             Text(
                 text = booking.kodeBooking,
                 color = TextPrimary,

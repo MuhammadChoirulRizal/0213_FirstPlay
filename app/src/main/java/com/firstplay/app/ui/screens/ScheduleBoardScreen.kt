@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,13 +63,14 @@ fun ScheduleBoardScreen(
 
     Scaffold(
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(BgElevated)
                     .border(1.dp, BorderSubtle)
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 if (pickingRoom != null && startOpMin != null && endOpMin != null) {
                     val room = pickingRoom!!
@@ -77,15 +79,17 @@ fun ScheduleBoardScreen(
                     val durMin = endOpMin!! - startOpMin!!
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "${room.namaRuang} • $startStr - $endStr (${FormatUtils.formatBookingDuration(durMin)})",
                                 color = TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${FormatUtils.formatRupiah(room.hargaPerKursi)}/kursi • ${room.aturanRokok}",
@@ -95,15 +99,26 @@ fun ScheduleBoardScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        TextButton(onClick = {
-                            pickingRoom = null
-                            startOpMin = null
-                            endOpMin = null
-                            localHint = null
-                        }) {
-                            Text("Reset", color = TextSecondary, fontSize = 12.sp)
+                        IconButton(
+                            onClick = {
+                                pickingRoom = null
+                                startOpMin = null
+                                endOpMin = null
+                                localHint = null
+                            },
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(SurfaceCard)
+                                .border(1.dp, BorderSubtle, CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Reset pilihan",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
                         GradientPrimaryButton(
                             text = "Pilih Kursi",
                             onClick = {
@@ -111,7 +126,7 @@ fun ScheduleBoardScreen(
                                 onProceedToSeats()
                             },
                             modifier = Modifier.width(114.dp),
-                            height = 44.dp
+                            height = 42.dp
                         )
                     }
                 } else {

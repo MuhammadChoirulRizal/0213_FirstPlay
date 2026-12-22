@@ -267,14 +267,14 @@ fun MovieDetailScreen(
 
     Scaffold(
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(BgElevated)
                     .border(1.dp, BorderSubtle)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-                    .navigationBarsPadding(),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -336,7 +336,6 @@ fun MovieDetailScreen(
                     onClick = onBack,
                     modifier = Modifier
                         .padding(16.dp)
-                        .statusBarsPadding()
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(Color(0x990B0D18))

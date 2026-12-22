@@ -142,6 +142,7 @@ fun BookingFlowScreen(
 
     Scaffold(
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             Column(
                 modifier = Modifier
@@ -149,7 +150,6 @@ fun BookingFlowScreen(
                     .background(BgElevated)
                     .border(1.dp, BorderSubtle)
                     .padding(horizontal = 20.dp, vertical = 14.dp)
-                    .navigationBarsPadding()
             ) {
                 val perHour = FormatUtils.metaLong(draft.selectedCategory?.metadata, "harga_per_jam", 0L)
                 Row(
@@ -172,16 +172,18 @@ fun BookingFlowScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("Total Harga", color = TextSecondary, fontSize = 11.sp)
                         Text(
                             text = FormatUtils.formatRupiah(draft.estimatedTotal),
                             color = TextPrimary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -221,7 +223,7 @@ fun BookingFlowScreen(
                             }
                         },
                         isLoading = uiState.isLoading,
-                        modifier = Modifier.width(196.dp),
+                        modifier = Modifier.widthIn(min = 156.dp, max = 186.dp),
                         height = 46.dp
                     )
                 }
@@ -880,15 +882,22 @@ private fun SeatLegendItem(color: Color, label: String) {
 private fun SummaryRowPair(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Text(text = label, color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = label,
+            color = TextSecondary,
+            fontSize = 12.sp,
+            modifier = Modifier.weight(0.38f)
+        )
         Text(
             text = value,
             color = TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.62f)
         )
     }
 }

@@ -185,7 +185,16 @@ fun CustomerHomeScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (uiState.movies.isEmpty() && !uiState.isLoading) {
+            if (uiState.isLoading && uiState.movies.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(192.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = PurpleBright)
+                }
+            } else if (uiState.movies.isEmpty()) {
                 EmptyStateBox(
                     message = "Film tidak ditemukan",
                     modifier = Modifier.padding(horizontal = 20.dp)
@@ -242,7 +251,16 @@ fun CustomerHomeScreen(
                 }
             }
 
-            if (filteredCategories.isEmpty() && !uiState.isLoading) {
+            if (uiState.isLoading && filteredCategories.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = PurpleBright)
+                }
+            } else if (filteredCategories.isEmpty()) {
                 EmptyStateBox(
                     message = "Kategori ruangan tidak ditemukan",
                     modifier = Modifier.padding(horizontal = 20.dp)

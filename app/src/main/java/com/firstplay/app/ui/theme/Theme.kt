@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -15,13 +16,23 @@ private val FirstPlayDarkColorScheme = darkColorScheme(
     onPrimaryContainer = TextPrimary,
     secondary = PurpleBright,
     onSecondary = TextPrimary,
+    secondaryContainer = PurpleSoftBg,
+    onSecondaryContainer = PurpleBright,
+    tertiary = EmeraldAvailable,
+    onTertiary = Color.White,
     background = BgMidnight,
     onBackground = TextPrimary,
     surface = SurfaceDark,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceCard,
     onSurfaceVariant = TextSecondary,
+    surfaceContainerLowest = BgMidnight,
+    surfaceContainerLow = BgElevated,
+    surfaceContainer = SurfaceDark,
+    surfaceContainerHigh = SurfaceCard,
+    surfaceContainerHighest = SurfaceInput,
     outline = BorderSubtle,
+    outlineVariant = BorderSubtle,
     error = CrimsonBooked,
     onError = TextPrimary
 )

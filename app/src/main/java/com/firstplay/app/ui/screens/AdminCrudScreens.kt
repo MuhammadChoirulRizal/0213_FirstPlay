@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -39,6 +41,7 @@ import com.firstplay.app.util.FormatUtils
 // ==========================================
 // 1. KELOLA USERS (CRUDS - Admin)
 // ==========================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminUsersScreen(
     currentAdminId: String,
@@ -110,6 +113,7 @@ fun AdminUsersScreen(
     Scaffold(
         modifier = modifier,
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -144,10 +148,10 @@ fun AdminUsersScreen(
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Semua", "ADMIN", "CUSTOMER").forEach { roleTab ->
-                    FilterChip(
+                    FirstPlayFilterChip(
                         selected = uiState.userRoleFilter == roleTab,
                         onClick = { onSearch(uiState.userSearchQuery, roleTab) },
-                        label = { Text(roleTab, fontSize = 11.sp) }
+                        label = roleTab
                     )
                 }
             }
@@ -215,6 +219,7 @@ fun AdminUsersScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UserFormDialog(
     initial: User?,
@@ -227,6 +232,7 @@ private fun UserFormDialog(
     var password by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(initial?.role ?: "CUSTOMER") }
     var status by remember { mutableStateOf(initial?.statusAkun ?: "AKTIF") }
+    var formError by remember { mutableStateOf<String?>(null) }
     var metaEntries by remember {
         mutableStateOf(
             initial?.metadata?.entries?.map { it.key to (it.value?.toString() ?: "") }
@@ -249,41 +255,43 @@ private fun UserFormDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                DarkInputField(value = nama, onValueChange = { nama = it }, placeholder = "Nama Lengkap")
+                formError?.let {
+                    Text(it, color = CrimsonText, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+                DarkInputField(value = nama, onValueChange = { nama = it; formError = null }, placeholder = "Nama Lengkap")
                 DarkInputField(
                     value = email,
-                    onValueChange = { email = it },
+                    onValueChange = { email = it; formError = null },
                     placeholder = "Email",
                     enabled = initial == null,
                     keyboardType = KeyboardType.Email
                 )
                 DarkInputField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = { phone = it; formError = null },
                     placeholder = "Nomor Telepon",
                     keyboardType = KeyboardType.Phone
                 )
                 DarkInputField(
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = { password = it; formError = null },
                     placeholder = if (initial == null) "Password (min 6)" else "Password baru (opsional)",
                     isPassword = true
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Peran & Status", color = TextSecondary, fontSize = 12.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("CUSTOMER", "ADMIN").forEach { r ->
-                        FilterChip(
+                        FirstPlayFilterChip(
                             selected = role == r,
                             onClick = { role = r },
-                            label = { Text(r, fontSize = 11.sp) }
+                            label = r
                         )
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("AKTIF", "NONAKTIF").forEach { s ->
-                        FilterChip(
+                        FirstPlayFilterChip(
                             selected = status == s,
                             onClick = { status = s },
-                            label = { Text(s, fontSize = 11.sp) }
+                            label = s
                         )
                     }
                 }
@@ -293,6 +301,14 @@ private fun UserFormDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    if (nama.isBlank() || email.isBlank() || phone.isBlank()) {
+                        formError = "Nama, email, dan nomor telepon wajib diisi"
+                        return@Button
+                    }
+                    if (initial == null && password.length < 6) {
+                        formError = "Password minimal 6 karakter untuk user baru"
+                        return@Button
+                    }
                     val cleanMeta = metaEntries.filter { it.first.isNotBlank() && it.second.isNotBlank() }.toMap()
                     onSubmit(nama, email, phone, password.ifBlank { null }, role, status, cleanMeta)
                 },
@@ -394,6 +410,7 @@ fun AdminCategoriesScreen(
     Scaffold(
         modifier = modifier,
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -725,6 +742,7 @@ fun AdminMoviesScreen(
     Scaffold(
         modifier = modifier,
         containerColor = BgMidnight,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -762,18 +780,18 @@ fun AdminMoviesScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     val active = uiState.movieCategoryFilterId == null
-                    FilterChip(
+                    FirstPlayFilterChip(
                         selected = active,
                         onClick = { onSearch(uiState.movieSearchQuery, null) },
-                        label = { Text("Semua", fontSize = 11.sp) }
+                        label = "Semua"
                     )
                 }
                 items(uiState.categories, key = { it.idCategory }) { cat ->
                     val active = uiState.movieCategoryFilterId == cat.idCategory
-                    FilterChip(
+                    FirstPlayFilterChip(
                         selected = active,
                         onClick = { onSearch(uiState.movieSearchQuery, cat.idCategory) },
-                        label = { Text(cat.nama, fontSize = 11.sp) }
+                        label = cat.nama
                     )
                 }
             }
@@ -856,6 +874,7 @@ fun AdminMoviesScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MovieFormDialog(
     initial: Movie?,
@@ -915,10 +934,10 @@ private fun MovieFormDialog(
                 Text("Kategori Ruangan", color = TextSecondary, fontSize = 12.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(categories) { cat ->
-                        FilterChip(
+                        FirstPlayFilterChip(
                             selected = selectedCatId == cat.idCategory,
                             onClick = { selectedCatId = cat.idCategory },
-                            label = { Text(cat.nama, fontSize = 11.sp) }
+                            label = cat.nama
                         )
                     }
                 }
@@ -946,14 +965,13 @@ private fun MovieFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Rating Usia & Status Tayang", color = TextSecondary, fontSize = 12.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("SU", "13+", "17+").forEach { r ->
-                        FilterChip(selected = ratingUsia == r, onClick = { ratingUsia = r }, label = { Text(r, fontSize = 11.sp) })
+                        FirstPlayFilterChip(selected = ratingUsia == r, onClick = { ratingUsia = r }, label = r)
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("AKTIF", "NONAKTIF").forEach { s ->
-                        FilterChip(selected = statusTayang == s, onClick = { statusTayang = s }, label = { Text(s, fontSize = 11.sp) })
+                        FirstPlayFilterChip(selected = statusTayang == s, onClick = { statusTayang = s }, label = s)
                     }
                 }
 
@@ -989,6 +1007,7 @@ private fun MovieFormDialog(
 // ==========================================
 // 4. KELOLA BOOKINGS (CRUDS - Admin)
 // ==========================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminBookingsScreen(
     uiState: AdminUiState,
@@ -1022,23 +1041,23 @@ fun AdminBookingsScreen(
                     Text("Kursi: ${booking.nomorKursi} • Total: ${FormatUtils.formatRupiah(booking.totalHarga)}", color = PurpleBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
 
                     Text("Status Booking", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("MENUNGGU", "DIKONFIRMASI", "DIBATALKAN").forEach { st ->
-                            FilterChip(
+                            FirstPlayFilterChip(
                                 selected = nextStatus == st,
                                 onClick = { nextStatus = st },
-                                label = { Text(st, fontSize = 10.sp) }
+                                label = st
                             )
                         }
                     }
 
                     Text("Status Pembayaran", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("BELUM_BAYAR", "LUNAS").forEach { py ->
-                            FilterChip(
+                            FirstPlayFilterChip(
                                 selected = nextPay == py,
                                 onClick = { nextPay = py },
-                                label = { Text(py, fontSize = 10.sp) }
+                                label = py
                             )
                         }
                     }
@@ -1115,10 +1134,10 @@ fun AdminBookingsScreen(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(tabs) { tab ->
                 val active = uiState.bookingStatusFilter == tab
-                FilterChip(
+                FirstPlayFilterChip(
                     selected = active,
                     onClick = { onSearch(uiState.bookingSearchQuery, tab) },
-                    label = { Text(tab, fontSize = 11.sp) }
+                    label = tab
                 )
             }
         }

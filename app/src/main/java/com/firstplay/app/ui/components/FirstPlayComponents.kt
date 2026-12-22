@@ -591,6 +591,42 @@ fun EmptyStateBox(
 }
 
 @Composable
+fun FirstPlayFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        label = {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        shape = RoundedCornerShape(20.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = SurfaceCard,
+            labelColor = TextSecondary,
+            selectedContainerColor = PurplePrimary,
+            selectedLabelColor = Color.White
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = BorderSubtle,
+            selectedBorderColor = PurpleBright
+        )
+    )
+}
+
+@Composable
 fun PosterAsyncImage(
     pathOrUrl: String?,
     contentDescription: String?,

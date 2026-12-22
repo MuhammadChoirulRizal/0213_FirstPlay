@@ -3,10 +3,10 @@
 ## 1. Instalasi & Konfigurasi Server
 1. Jalankan backend REST API Node.js (`npm run dev` di folder `backend/`) dan pastikan database PostgreSQL sudah diinisialisasi (`npm run db:init`).
 2. Pasang APK debug (`android/app/build/outputs/apk/debug/app-debug.apk`) pada Emulator Android atau perangkat fisik.
-3. Secara default, aplikasi terhubung ke `http://10.0.2.2:3000/api/`. Jika menjalankan di perangkat fisik via WiFi yang sama, ketuk **"Atur IP / URL Server API"** di layar Login dan masukkan `http://<IP_LAPTOP>:3000/api/`.
+3. Secara default, aplikasi terhubung ke `http://10.0.2.2:3000/api/`. Untuk server cloud atau IP LAN lain, sesuaikan `BASE_URL` pada `android/app/build.gradle.kts`.
 
 ## 2. Registrasi & Login
-- **Customer baru**: Buka tab **Daftar**, isi Nama Lengkap, Email, Nomor Telepon, Password (minimal 6 karakter), Konfirmasi Password, dan info tambahan opsional, lalu ketuk **Daftar**.
+- **Customer baru**: Buka tab **Daftar**, isi Nama Lengkap, Email, Nomor Telepon, Password (minimal 6 karakter), dan Konfirmasi Password, lalu ketuk **Daftar**. Setelah pendaftaran berhasil, pengguna otomatis diarahkan ke tab **Masuk** untuk login ke Dashboard.
 - **Login**: Masukkan Email atau Nomor HP serta Password pada tab **Masuk**. Tersedia juga tombol cepat **Demo Customer** (`rizal@gmail.com` / `Customer123!`) dan **Demo Admin** (`admin@firstplay.id` / `Admin123!`).
 
 ## 3. Alur Pemesanan Customer

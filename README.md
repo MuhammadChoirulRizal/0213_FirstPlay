@@ -22,7 +22,7 @@ Aplikasi mobile Android **FirstPlay** untuk pemesanan ruangan privat (VIP 1–8,
    ```bash
    ./gradlew testDebugUnitTest assembleDebug
    ```
-3. Untuk mengganti alamat IP server tanpa rebuild APK, gunakan tombol **"Atur IP / URL Server API"** pada halaman Login atau bagian **Pengaturan IP** di menu Profil.
+3. Untuk server produksi/cloud HTTPS, sesuaikan `BASE_URL` pada `android/app/build.gradle.kts`.
 
 ## Catatan Progress Mingguan
 | Minggu | Target & Progress | Status |

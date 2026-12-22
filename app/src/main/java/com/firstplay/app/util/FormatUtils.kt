@@ -115,3 +115,68 @@ object FormatUtils {
         return "%02d:%02d".format(Locale.US, h, m)
     }
 
+    fun calculateEstimatedTotal(
+        hargaPerKursi: Long,
+        seatCount: Int,
+        hargaPerJam: Long,
+        durationMinutes: Int
+    ): Long {
+        if (seatCount <= 0 || durationMinutes <= 0) return 0L
+        val seatCost = hargaPerKursi.coerceAtLeast(0L) * seatCount
+        val roomCost = kotlin.math.round((hargaPerJam.coerceAtLeast(0L) * durationMinutes) / 60.0).toLong()
+        return seatCost + roomCost
+    }
+
+    fun resolveImageModel(pathOrUrl: String?): Any? {
+        val trimmed = pathOrUrl?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("content://")) {
+            return trimmed
+        }
+        val cleanPath = trimmed.removePrefix("file://")
+        val file = File(cleanPath)
+        return if (file.exists()) file else trimmed
+    }
+
+    fun normalizeBaseUrl(rawInput: String): String {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) return ""
+        val withScheme = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            trimmed
+        } else {
+            "http://$trimmed"
+        }
+        val withoutTrailing = withScheme.trimEnd('/')
+        return if (withoutTrailing.endsWith("/api")) {
+            "$withoutTrailing/"
+        } else {
+            "$withoutTrailing/api/"
+        }
+    }
+
+    /**
+     * Menghasilkan denah kursi terstruktur (A1..A4, B1..B4, dst) sesuai kapasitas ruangan.
+     */
+    fun generateSeatRows(kapasitas: Int): List<Pair<String, List<String>>> {
+        val cap = kapasitas.coerceAtLeast(1)
+        val cols = when {
+            cap <= 4 -> cap
+            else -> 4
+        }
+        val rowCount = ceil(cap.toDouble() / cols).toInt()
+        val rows = mutableListOf<Pair<String, List<String>>>()
+        var created = 0
+        for (r in 0 until rowCount) {
+            val rowLetter = ('A' + r).toString()
+            val rowSeats = mutableListOf<String>()
+            for (c in 1..cols) {
+                if (created < cap) {
+                    rowSeats.add("$rowLetter$c")
+                    created++
+                }
+            }
+            if (rowSeats.isNotEmpty()) rows.add(rowLetter to rowSeats)
+        }
+        return rows
+    }
+}

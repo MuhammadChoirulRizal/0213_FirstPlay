@@ -254,9 +254,7 @@ fun FirstPlayNavGraph(
                     onRegister = { nama, email, phone, pass, conf, meta ->
                         authViewModel.register(nama, email, phone, pass, conf, meta)
                     },
-                    onShowInfo = { msg -> authViewModel.showInfo(msg) },
-                    onGetBaseUrl = { authViewModel.getCustomBaseUrl() },
-                    onSaveBaseUrl = { url -> authViewModel.saveCustomBaseUrl(url) }
+                    onShowInfo = { msg -> authViewModel.showInfo(msg) }
                 )
             }
 
@@ -429,17 +427,15 @@ fun FirstPlayNavGraph(
                 }
                 ProfileScreen(
                     uiState = authState,
-                    onUpdateProfile = { nama, phone, meta ->
-                        authViewModel.updateProfile(nama, phone, meta)
+                    onUpdateProfile = { nama, phone ->
+                        authViewModel.updateProfile(nama, phone)
                     },
                     onSavePhoto = { uri -> authViewModel.saveLocalProfilePhoto(uri) },
                     onChangePassword = { oldP, newP, confP ->
                         authViewModel.changePassword(oldP, newP, confP)
                     },
                     onLogout = { authViewModel.logout() },
-                    onDeleteAccount = { authViewModel.deleteAccount() },
-                    onGetBaseUrl = { authViewModel.getCustomBaseUrl() },
-                    onSaveBaseUrl = { url -> authViewModel.saveCustomBaseUrl(url) }
+                    onDeleteAccount = { authViewModel.deleteAccount() }
                 )
             }
 

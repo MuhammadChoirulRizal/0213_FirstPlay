@@ -1,14 +1,11 @@
 package com.firstplay.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -17,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -44,12 +40,9 @@ fun AuthScreen(
         confirmPassword: String,
         metadata: Map<String, Any?>
     ) -> Unit,
-    onShowInfo: (String) -> Unit,
-    onGetBaseUrl: () -> String,
-    onSaveBaseUrl: (String) -> Unit
+    onShowInfo: (String) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Masuk, 1 = Daftar
-    var showServerDialog by remember { mutableStateOf(false) }
 
     // Login state
     var loginIdentifier by remember { mutableStateOf("") }
@@ -61,53 +54,21 @@ fun AuthScreen(
     var regPhone by remember { mutableStateOf("") }
     var regPassword by remember { mutableStateOf("") }
     var regConfirm by remember { mutableStateOf("") }
-    var regMetadata by remember { mutableStateOf(listOf("preferensi" to "VIP / Sci-Fi")) }
 
-    if (showServerDialog) {
-        var serverUrlInput by remember {
-            mutableStateOf(onGetBaseUrl().ifBlank { com.firstplay.app.BuildConfig.BASE_URL })
-        }
-        AlertDialog(
-            onDismissRequest = { showServerDialog = false },
-            containerColor = SurfaceCard,
-            title = {
-                Text("Pengaturan Server API", color = TextPrimary, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Masukkan alamat REST API Node.js (contoh: http://10.0.2.2:3000/api/ atau http://192.168.1.10:3000/api/).",
-                        color = TextSecondary,
-                        fontSize = 12.sp
-                    )
-                    DarkInputField(
-                        value = serverUrlInput,
-                        onValueChange = { serverUrlInput = it },
-                        placeholder = "http://10.0.2.2:3000/api/",
-                        leadingIcon = Icons.Filled.Cloud
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onSaveBaseUrl(serverUrlInput)
-                        showServerDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
-                ) {
-                    Text("Simpan", color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    onSaveBaseUrl("")
-                    showServerDialog = false
-                }) {
-                    Text("Reset Default", color = TextSecondary)
-                }
+    // Setelah pendaftaran berhasil, arahkan kembali ke halaman Login (tab Masuk)
+    LaunchedEffect(uiState.registerSuccessEvent) {
+        if (uiState.registerSuccessEvent > 0) {
+            if (regEmail.isNotBlank()) {
+                loginIdentifier = regEmail.trim()
             }
-        )
+            loginPassword = ""
+            regNama = ""
+            regEmail = ""
+            regPhone = ""
+            regPassword = ""
+            regConfirm = ""
+            selectedTab = 0
+        }
     }
 
     Box(
@@ -229,7 +190,7 @@ fun AuthScreen(
                 ) {
                     HorizontalDivider(modifier = Modifier.weight(1f), color = BorderSubtle)
                     Text(
-                        text = "  akun demo & server  ",
+                        text = "  akun demo  ",
                         color = TextSecondary,
                         fontSize = 12.sp
                     )
@@ -262,16 +223,6 @@ fun AuthScreen(
                         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = PurplePrimary)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                DarkOutlinedButton(
-                    text = "Atur IP / URL Server API",
-                    icon = Icons.Filled.Cloud,
-                    onClick = { showServerDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    height = 44.dp
-                )
 
                 Spacer(modifier = Modifier.height(18.dp))
 
@@ -324,15 +275,8 @@ fun AuthScreen(
                     isPassword = true,
                     leadingIcon = Icons.Filled.Lock
                 )
-                Spacer(modifier = Modifier.height(14.dp))
 
-                DynamicMetadataEditor(
-                    entries = regMetadata,
-                    onEntriesChange = { regMetadata = it },
-                    title = "Info Tambahan Profil (Opsional)"
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
                 GradientPrimaryButton(
                     text = "Daftar",
@@ -343,7 +287,7 @@ fun AuthScreen(
                             regPhone,
                             regPassword,
                             regConfirm,
-                            regMetadata.toMap()
+                            emptyMap()
                         )
                     },
                     isLoading = uiState.isLoading,

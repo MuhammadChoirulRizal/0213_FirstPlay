@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -39,25 +38,16 @@ import java.io.File
 @Composable
 fun ProfileScreen(
     uiState: AuthUiState,
-    onUpdateProfile: (nama: String, noTelepon: String, metadata: Map<String, Any?>) -> Unit,
+    onUpdateProfile: (nama: String, noTelepon: String) -> Unit,
     onSavePhoto: (Uri) -> Unit,
     onChangePassword: (oldPass: String, newPass: String, confirmPass: String) -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
-    onGetBaseUrl: () -> String,
-    onSaveBaseUrl: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val user = uiState.currentUser
     var nama by remember(user?.nama) { mutableStateOf(user?.nama ?: "") }
     var phone by remember(user?.noTelepon) { mutableStateOf(user?.noTelepon ?: "") }
-    var metaEntries by remember(user?.metadata) {
-        val initialList: List<Pair<String, String>> = user?.metadata?.entries
-            ?.filter { it.key != "local_photo_path" && it.value != null }
-            ?.map { it.key to it.value.toString() }
-            ?: emptyList()
-        mutableStateOf(initialList)
-    }
 
     var oldPass by remember { mutableStateOf("") }
     var newPass by remember { mutableStateOf("") }
@@ -195,7 +185,7 @@ fun ProfileScreen(
             }
         }
 
-        // Form Ubah Profil + Field Dinamis
+        // Form Ubah Profil
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -221,14 +211,9 @@ fun ProfileScreen(
                 keyboardType = KeyboardType.Phone,
                 leadingIcon = Icons.Filled.Phone
             )
-            DynamicMetadataEditor(
-                entries = metaEntries,
-                onEntriesChange = { metaEntries = it },
-                title = "Field Dinamis Profil (Metadata)"
-            )
             GradientPrimaryButton(
                 text = "Simpan Perubahan Profil",
-                onClick = { onUpdateProfile(nama, phone, metaEntries.toMap()) },
+                onClick = { onUpdateProfile(nama, phone) },
                 isLoading = uiState.isLoading,
                 modifier = Modifier.fillMaxWidth(),
                 height = 46.dp
@@ -275,36 +260,6 @@ fun ProfileScreen(
                     newPass = ""
                     confirmNewPass = ""
                 },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        // Form Pengaturan Base URL / IP Server (Ganti IP Otomatis)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(SurfaceCard)
-                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Pengaturan IP / Base URL Server", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "Ubah IP backend secara instan tanpa perlu rebuild ulang aplikasi. Contoh: http://192.168.1.15:3000/api/",
-                color = TextSecondary,
-                fontSize = 12.sp
-            )
-            var currentBaseUrl by remember { mutableStateOf(onGetBaseUrl()) }
-            DarkInputField(
-                value = currentBaseUrl,
-                onValueChange = { currentBaseUrl = it },
-                placeholder = "http://10.0.2.2:3000/api/",
-                leadingIcon = Icons.Filled.Cloud
-            )
-            DarkOutlinedButton(
-                text = "Simpan & Terapkan IP",
-                onClick = { onSaveBaseUrl(currentBaseUrl) },
                 modifier = Modifier.fillMaxWidth()
             )
         }

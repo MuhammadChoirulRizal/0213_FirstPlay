@@ -18,7 +18,8 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val infoMessage: String? = null,
-    val localPhotoPath: String? = null
+    val localPhotoPath: String? = null,
+    val registerSuccessEvent: Int = 0
 )
 
 class AuthViewModel(
@@ -144,8 +145,8 @@ class AuthViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            currentUser = res.data.user,
-                            infoMessage = "Pendaftaran berhasil!"
+                            registerSuccessEvent = it.registerSuccessEvent + 1,
+                            infoMessage = "Pendaftaran berhasil! Silakan masuk dengan akun Anda."
                         )
                     }
                 }
@@ -162,15 +163,16 @@ class AuthViewModel(
         }
     }
 
-    fun updateProfile(nama: String, noTelepon: String, metadata: Map<String, Any?>) {
+    fun updateProfile(nama: String, noTelepon: String) {
         if (nama.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Nama tidak boleh kosong") }
             return
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val existingMeta = _uiState.value.currentUser?.metadata.orEmpty()
             val currentPhoto = _uiState.value.localPhotoPath
-            val mergedMeta = metadata.toMutableMap().apply {
+            val mergedMeta = existingMeta.toMutableMap().apply {
                 if (!currentPhoto.isNullOrBlank()) put("local_photo_path", currentPhoto)
             }
             when (val res = repository.updateMyProfile(nama.trim(), noTelepon.trim(), mergedMeta)) {

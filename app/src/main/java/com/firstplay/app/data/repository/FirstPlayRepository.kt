@@ -73,15 +73,11 @@ class FirstPlayRepository(
         email: String,
         password: String,
         noTelepon: String,
-        metadata: Map<String, Any?>
+        metadata: Map<String, Any?> = emptyMap()
     ): ApiResult<AuthData> = safeCall {
-        val res = parseResponse(
+        parseResponse(
             api.register(RegisterRequest(nama, email, password, noTelepon, metadata))
         )
-        if (res is ApiResult.Success) {
-            tokenStore.saveSession(res.data.accessToken, res.data.refreshToken, res.data.user)
-        }
-        res
     }
 
     suspend fun logout(): ApiResult<String> {

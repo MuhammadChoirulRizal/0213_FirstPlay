@@ -5,3 +5,4 @@
 | :--- | :--- | :--- |
 | Minggu 1 | Setup proyek Compose Material 3, model data, EncryptedTokenStore, Retrofit & Repository | Selesai |
 | Minggu 2 | Komponen UI reusable, ViewModels (StateFlow), AuthScreen, dan ProfileScreen | Selesai |
+| Minggu 3 | Beranda Customer, Katalog & Detail Film, serta Papan Jadwal 30 Menit | Selesai |

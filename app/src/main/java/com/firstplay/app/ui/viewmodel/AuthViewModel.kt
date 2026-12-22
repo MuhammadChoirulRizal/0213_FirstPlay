@@ -155,3 +155,122 @@ class AuthViewModel(
             }
         }
     }
+
+    fun refreshProfile() {
+        viewModelScope.launch {
+            repository.refreshProfile()
+        }
+    }
+
+    fun updateProfile(nama: String, noTelepon: String, metadata: Map<String, Any?>) {
+        if (nama.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Nama tidak boleh kosong") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val currentPhoto = _uiState.value.localPhotoPath
+            val mergedMeta = metadata.toMutableMap().apply {
+                if (!currentPhoto.isNullOrBlank()) put("local_photo_path", currentPhoto)
+            }
+            when (val res = repository.updateMyProfile(nama.trim(), noTelepon.trim(), mergedMeta)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            currentUser = res.data,
+                            infoMessage = "Profil berhasil diperbarui"
+                        )
+                    }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun saveLocalProfilePhoto(uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = fileStorage.saveUriToInternalFile(uri, "profiles", "avatar")
+            if (savedPath == null) {
+                _uiState.update { it.copy(errorMessage = "Gagal menyimpan foto ke penyimpanan lokal") }
+                return@launch
+            }
+            val user = _uiState.value.currentUser ?: return@launch
+            val updatedMeta = user.metadata.toMutableMap().apply {
+                put("local_photo_path", savedPath)
+            }
+            _uiState.update { it.copy(localPhotoPath = savedPath) }
+            repository.updateMyProfile(user.nama, user.noTelepon, updatedMeta)
+            _uiState.update { it.copy(infoMessage = "Foto profil disimpan ke penyimpanan lokal") }
+        }
+    }
+
+    fun changePassword(oldPassword: String, newPassword: String, confirmNew: String) {
+        if (oldPassword.isBlank() || newPassword.length < 6) {
+            _uiState.update { it.copy(errorMessage = "Password baru minimal 6 karakter") }
+            return
+        }
+        if (newPassword != confirmNew) {
+            _uiState.update { it.copy(errorMessage = "Konfirmasi password baru tidak sama") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.changePassword(oldPassword, newPassword)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, infoMessage = res.data) }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteAccount() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.deleteMyAccount()) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            currentUser = null,
+                            infoMessage = "Akun berhasil dinonaktifkan"
+                        )
+                    }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            repository.logout()
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    currentUser = null,
+                    infoMessage = "Anda telah logout"
+                )
+            }
+        }
+    }
+
+    class Factory(
+        private val repository: FirstPlayRepository,
+        private val tokenAuthenticator: TokenAuthenticator,
+        private val fileStorage: LocalFileStorage
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return AuthViewModel(repository, tokenAuthenticator, fileStorage) as T
+        }
+    }
+}

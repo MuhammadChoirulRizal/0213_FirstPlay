@@ -771,3 +771,132 @@ private fun StepSelectSeats(
 
 @Composable
 private fun StepConfirmBooking(
+    uiState: CustomerUiState,
+    onNotesChange: (String) -> Unit,
+    onMetadataChange: (List<Pair<String, String>>) -> Unit,
+    onPickProof: () -> Unit
+) {
+    val draft = uiState.bookingDraft
+    var metaEntries by remember(draft.metadata) {
+        mutableStateOf(draft.metadata.entries.map { it.key to it.value })
+    }
+
+    Column(
+        modifier = Modifier.padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Konfirmasi Detail Pesanan", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = BorderSubtle)
+            SummaryRowPair("Film", draft.selectedMovie?.judul ?: "-")
+            SummaryRowPair("Kategori", draft.selectedCategory?.nama ?: "-")
+            SummaryRowPair("Ruangan", draft.selectedRoom?.namaRuang ?: "-")
+            SummaryRowPair("Tanggal", FormatUtils.formatDisplayDate(draft.selectedDate))
+            SummaryRowPair("Jam", "${draft.startSlot ?: "-"} – ${draft.endSlot ?: "-"}")
+            SummaryRowPair("Kursi (${draft.selectedSeats.size})", draft.selectedSeats.joinToString(", "))
+            SummaryRowPair("Estimasi Total", FormatUtils.formatRupiah(draft.estimatedTotal))
+        }
+
+        DarkInputField(
+            value = draft.notes,
+            onValueChange = onNotesChange,
+            label = "Catatan Pemesanan (Opsional)",
+            placeholder = "Contoh: Siapkan snack atau setup PS5",
+            singleLine = false,
+            maxLines = 3
+        )
+
+        DynamicMetadataEditor(
+            entries = metaEntries,
+            onEntriesChange = {
+                metaEntries = it
+                onMetadataChange(it)
+            },
+            title = "Field Dinamis Booking (Metadata)"
+        )
+
+        // Upload bukti pembayaran lokal (REQ-30)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Bukti Pembayaran Lokal (Opsional)",
+                color = TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            DarkOutlinedButton(
+                text = if (draft.localProofPath != null) "Ganti File Bukti" else "Pilih Gambar Bukti Pembayaran",
+                icon = Icons.Filled.UploadFile,
+                onClick = onPickProof,
+                modifier = Modifier.fillMaxWidth()
+            )
+            draft.localProofPath?.let { path ->
+                val file = File(path)
+                if (file.exists()) {
+                    AsyncImage(
+                        model = file,
+                        contentDescription = "Bukti Pembayaran Lokal",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeatLegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(color)
+        )
+        Text(label, color = TextSecondary, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun SummaryRowPair(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, color = TextSecondary, fontSize = 12.sp)
+        Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+@Composable
+private fun SummaryMiniCol(label: String, value: String) {
+    Column {
+        Text(text = label, color = TextMuted, fontSize = 11.sp)
+        Text(text = value, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}

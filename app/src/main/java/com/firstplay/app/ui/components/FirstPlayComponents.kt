@@ -535,3 +535,116 @@ fun DynamicMetadataEditor(
         }
     }
 }
+
+@Composable
+fun ConfirmActionDialog(
+    title: String,
+    message: String,
+    confirmText: String = "Ya, Lanjutkan",
+    confirmColor: Color = CrimsonBooked,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceCard,
+        titleContentColor = TextPrimary,
+        textContentColor = TextSecondary,
+        title = { Text(text = title, fontWeight = FontWeight.Bold) },
+        text = { Text(text = message) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = confirmColor)
+            ) {
+                Text(confirmText, color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal", color = TextSecondary)
+            }
+        }
+    )
+}
+
+@Composable
+fun EmptyStateBox(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceCard)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = message,
+            color = TextSecondary,
+            fontSize = 14.sp
+        )
+    }
+}
+
+@Composable
+fun PosterAsyncImage(
+    pathOrUrl: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    val model = remember(pathOrUrl) { FormatUtils.resolveImageModel(pathOrUrl) }
+    if (model == null) {
+        Box(
+            modifier = modifier.background(SurfaceDark),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Movie,
+                contentDescription = contentDescription,
+                tint = TextMuted,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+    } else {
+        SubcomposeAsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = modifier,
+            loading = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(SurfaceDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = PurpleBright,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            },
+            error = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(SurfaceDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Movie,
+                        contentDescription = contentDescription,
+                        tint = TextMuted,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+            }
+        )
+    }
+}

@@ -303,3 +303,246 @@ class CustomerViewModel(
     fun attachLocalPaymentProof(uri: Uri) {
         val path = fileStorage.saveUriToInternalFile(uri, "payment_proofs", "bukti")
         if (path == null) {
+            _uiState.update { it.copy(errorMessage = "Gagal membaca file bukti pembayaran") }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                bookingDraft = it.bookingDraft.copy(localProofPath = path),
+                successMessage = "Bukti pembayaran disimpan secara lokal"
+            )
+        }
+    }
+
+    fun submitBooking() {
+        val draft = _uiState.value.bookingDraft
+        val movie = draft.selectedMovie
+        val category = draft.selectedCategory
+        val room = draft.selectedRoom
+        val start = draft.startSlot
+        val end = draft.endSlot
+
+        if (movie == null || category == null || room == null || start == null || end == null) {
+            _uiState.update { it.copy(errorMessage = "Lengkapi film, ruangan, dan slot waktu terlebih dahulu") }
+            return
+        }
+        if (draft.selectedSeats.isEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Pilih minimal 1 kursi") }
+            return
+        }
+
+        val metaMap = mutableMapOf<String, Any?>()
+        draft.metadata.forEach { (k, v) -> metaMap[k] = v }
+        if (draft.notes.isNotBlank()) metaMap["catatan"] = draft.notes.trim()
+        if (!draft.localProofPath.isNullOrBlank()) metaMap["bukti_lokal"] = draft.localProofPath
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = if (draft.editingBookingId != null) {
+                repository.updateBooking(
+                    draft.editingBookingId,
+                    UpdateBookingRequest(
+                        idCategory = category.idCategory,
+                        namaRuang = room.namaRuang,
+                        tanggalTayang = draft.selectedDate,
+                        jamTayang = start,
+                        jamSelesai = end,
+                        nomorKursi = draft.selectedSeats.joinToString(","),
+                        metadata = metaMap
+                    )
+                )
+            } else {
+                repository.createBooking(
+                    CreateBookingRequest(
+                        idMovie = movie.idMovie,
+                        idCategory = category.idCategory,
+                        namaRuang = room.namaRuang,
+                        tanggalTayang = draft.selectedDate,
+                        jamTayang = start,
+                        jamSelesai = end,
+                        nomorKursi = draft.selectedSeats.joinToString(","),
+                        metadata = metaMap
+                    )
+                )
+            }
+
+            when (result) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            createdBooking = result.data,
+                            bookingDraft = BookingDraft(),
+                            successMessage = if (draft.editingBookingId != null) {
+                                "Jadwal pesanan berhasil diperbarui"
+                            } else {
+                                "Booking berhasil! Kode: ${result.data.kodeBooking}"
+                            }
+                        )
+                    }
+                    loadMyBookings()
+                    loadScheduleBoard()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun loadMyBookings() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val s = _uiState.value
+            val apiStatus = when (s.bookingStatusFilter) {
+                "Aktif" -> "DIKONFIRMASI"
+                "Menunggu" -> "MENUNGGU"
+                "Dibatalkan" -> "DIBATALKAN"
+                else -> null
+            }
+            when (val res = repository.getBookings(q = s.bookingSearchQuery, status = apiStatus)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, bookings = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun updateBookingSearch(q: String) {
+        _uiState.update { it.copy(bookingSearchQuery = q) }
+        loadMyBookings()
+    }
+
+    fun selectBookingStatusFilter(status: String) {
+        _uiState.update { it.copy(bookingStatusFilter = status) }
+        loadMyBookings()
+    }
+
+    fun loadBookingDetail(bookingId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.getBookingById(bookingId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isLoading = false, selectedBookingDetail = res.data)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = res.message)
+                }
+            }
+        }
+    }
+
+    fun startReschedule(booking: Booking) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            if (_uiState.value.categories.isEmpty()) {
+                (repository.getCategories() as? ApiResult.Success)?.let { res ->
+                    _uiState.update { it.copy(categories = res.data) }
+                }
+            }
+            if (_uiState.value.movies.isEmpty()) {
+                (repository.getMovies() as? ApiResult.Success)?.let { res ->
+                    _uiState.update { it.copy(movies = res.data) }
+                }
+            }
+            val dateStr = booking.tanggalTayang.take(10)
+            val boardRes = repository.getScheduleBoard(
+                date = dateStr,
+                categoryId = booking.idCategory,
+                excludeBookingId = booking.idBooking
+            )
+            val board = (boardRes as? ApiResult.Success)?.data
+            val cat = _uiState.value.categories.find { it.idCategory == booking.idCategory }
+            val movie = _uiState.value.movies.find { it.idMovie == booking.idMovie }
+            val matchedRoom = board?.rooms?.find { it.namaRuang.equals(booking.namaRuang, ignoreCase = true) }
+            val endTime = FormatUtils.metaString(booking.metadata, "jam_selesai", "")
+            val startStr = booking.jamTayang.take(5)
+            val seats = booking.nomorKursi.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+            val startMin = FormatUtils.toOperationalMinutes(startStr)
+            val endMin = endTime.takeIf { it.isNotBlank() }?.let { FormatUtils.toOperationalMinutes(it) }
+            val occupied = if (matchedRoom != null && startMin != null && endMin != null) {
+                matchedRoom.slots
+                    .filter { it.opMinutes in startMin until endMin }
+                    .flatMap { it.occupiedSeats }
+                    .toSet()
+            } else {
+                emptySet()
+            }
+
+            _uiState.update { state ->
+                state.copy(
+                    isLoading = false,
+                    scheduleDate = dateStr,
+                    scheduleCategoryFilterId = booking.idCategory,
+                    scheduleBoard = board ?: state.scheduleBoard,
+                    createdBooking = null,
+                    bookingDraft = BookingDraft(
+                        editingBookingId = booking.idBooking,
+                        selectedMovie = movie,
+                        selectedCategory = cat,
+                        selectedRoom = matchedRoom,
+                        selectedDate = dateStr,
+                        startSlot = startStr,
+                        endSlot = endTime.ifBlank { null },
+                        selectedSeats = seats,
+                        occupiedSeats = occupied,
+                        notes = FormatUtils.metaString(booking.metadata, "catatan", ""),
+                        localProofPath = FormatUtils.metaString(booking.metadata, "bukti_lokal", "").ifBlank { null }
+                    )
+                )
+            }
+        }
+    }
+
+    fun cancelBooking(bookingId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.deleteBooking(bookingId, mode = "cancel")) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            selectedBookingDetail = res.data,
+                            successMessage = "Pesanan berhasil dibatalkan"
+                        )
+                    }
+                    loadMyBookings()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = res.message)
+                }
+            }
+        }
+    }
+
+    fun saveBookingReceiptLocally(booking: Booking) {
+        val jamSelesai = FormatUtils.metaString(booking.metadata, "jam_selesai", "-")
+        val text = buildString {
+            appendLine("=== BUKTI RESERVASI FIRSTPLAY ===")
+            appendLine("Kode Booking : ${booking.kodeBooking}")
+            appendLine("Film         : ${booking.movieJudul ?: "-"}")
+            appendLine("Kategori     : ${booking.categoryNama ?: "-"}")
+            appendLine("Ruangan      : ${booking.namaRuang}")
+            appendLine("Tanggal      : ${booking.tanggalTayang}")
+            appendLine("Waktu        : ${booking.jamTayang} - $jamSelesai")
+            appendLine("Kursi        : ${booking.nomorKursi} (${booking.jumlahKursi} kursi)")
+            appendLine("Total Harga  : ${FormatUtils.formatRupiah(booking.totalHarga)}")
+            appendLine("Status       : ${booking.statusBooking} / ${booking.statusPembayaran}")
+        }
+        val path = fileStorage.saveTextReceiptToMediaStore(booking.kodeBooking, text)
+        _uiState.update {
+            if (path != null) it.copy(successMessage = "Struk disimpan di $path")
+            else it.copy(errorMessage = "Gagal menyimpan struk lokal")
+        }
+    }
+
+    class Factory(
+        private val repository: FirstPlayRepository,
+        private val fileStorage: LocalFileStorage
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return CustomerViewModel(repository, fileStorage) as T
+        }
+    }
+}

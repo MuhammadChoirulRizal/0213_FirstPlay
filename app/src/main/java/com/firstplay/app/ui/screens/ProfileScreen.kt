@@ -235,3 +235,97 @@ fun ProfileScreen(
             )
         }
 
+        // Form Ganti Password (REQ-3)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Keamanan & Password", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            DarkInputField(
+                value = oldPass,
+                onValueChange = { oldPass = it },
+                placeholder = "Password Lama",
+                isPassword = true,
+                leadingIcon = Icons.Filled.Lock
+            )
+            DarkInputField(
+                value = newPass,
+                onValueChange = { newPass = it },
+                placeholder = "Password Baru (min 6 karakter)",
+                isPassword = true,
+                leadingIcon = Icons.Filled.Lock
+            )
+            DarkInputField(
+                value = confirmNewPass,
+                onValueChange = { confirmNewPass = it },
+                placeholder = "Konfirmasi Password Baru",
+                isPassword = true,
+                leadingIcon = Icons.Filled.Lock
+            )
+            DarkOutlinedButton(
+                text = "Ubah Password",
+                onClick = {
+                    onChangePassword(oldPass, newPass, confirmNewPass)
+                    oldPass = ""
+                    newPass = ""
+                    confirmNewPass = ""
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Form Pengaturan Base URL / IP Server (Ganti IP Otomatis)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Pengaturan IP / Base URL Server", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Ubah IP backend secara instan tanpa perlu rebuild ulang aplikasi. Contoh: http://192.168.1.15:3000/api/",
+                color = TextSecondary,
+                fontSize = 12.sp
+            )
+            var currentBaseUrl by remember { mutableStateOf(onGetBaseUrl()) }
+            DarkInputField(
+                value = currentBaseUrl,
+                onValueChange = { currentBaseUrl = it },
+                placeholder = "http://10.0.2.2:3000/api/",
+                leadingIcon = Icons.Filled.Cloud
+            )
+            DarkOutlinedButton(
+                text = "Simpan & Terapkan IP",
+                onClick = { onSaveBaseUrl(currentBaseUrl) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Logout & Soft Delete
+        DarkOutlinedButton(
+            text = "Logout",
+            icon = Icons.AutoMirrored.Filled.Logout,
+            borderColor = PurplePrimary,
+            contentColor = PurpleBright,
+            onClick = { showLogoutDialog = true },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        DarkOutlinedButton(
+            text = "Nonaktifkan / Hapus Akun",
+            icon = Icons.Filled.DeleteForever,
+            borderColor = CrimsonBooked,
+            contentColor = CrimsonText,
+            onClick = { showDeleteAccountDialog = true },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}

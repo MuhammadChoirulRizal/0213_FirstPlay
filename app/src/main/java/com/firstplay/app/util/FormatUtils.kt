@@ -63,3 +63,55 @@ object FormatUtils {
             else -> emptyList()
         }
     }
+
+    data class DateChip(
+        val apiDate: String,
+        val dayName: String,
+        val dayMonth: String
+    )
+
+    fun buildUpcomingDates(days: Int = 7): List<DateChip> {
+        val apiFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val dayFmt = SimpleDateFormat("EEE", idLocale)
+        val dmFmt = SimpleDateFormat("dd MMM", idLocale)
+        val cal = Calendar.getInstance()
+        return List(days) { idx ->
+            val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, idx) }
+            val d = c.time
+            val rawDay = dayFmt.format(d).take(3)
+            DateChip(
+                apiDate = apiFmt.format(d),
+                dayName = rawDay,
+                dayMonth = dmFmt.format(d)
+            )
+        }
+    }
+
+    fun formatDisplayDate(apiDate: String): String {
+        return try {
+            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val date = parser.parse(apiDate.take(10)) ?: return apiDate
+            val out = SimpleDateFormat("EEE, dd MMM yyyy", idLocale)
+            out.format(date)
+        } catch (_: Exception) {
+            apiDate
+        }
+    }
+
+    fun toOperationalMinutes(timeStr: String): Int? {
+        val parts = timeStr.trim().take(5).split(":")
+        if (parts.size != 2) return null
+        val h = parts[0].toIntOrNull() ?: return null
+        val m = parts[1].toIntOrNull() ?: return null
+        var total = h * 60 + m
+        if (h in 0..5) total += 24 * 60
+        return total
+    }
+
+    fun formatClock(opMinutes: Int): String {
+        val norm = ((opMinutes % 1440) + 1440) % 1440
+        val h = norm / 60
+        val m = norm % 60
+        return "%02d:%02d".format(Locale.US, h, m)
+    }
+

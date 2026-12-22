@@ -186,3 +186,176 @@ class AdminViewModel(
                     loadCategories()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    // --- MOVIES CRUDS ---
+    fun loadMovies(
+        query: String = _uiState.value.movieSearchQuery,
+        categoryId: String? = _uiState.value.movieCategoryFilterId
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(movieSearchQuery = query, movieCategoryFilterId = categoryId, isLoading = true) }
+            if (_uiState.value.categories.isEmpty()) {
+                (repository.getCategories() as? ApiResult.Success)?.let { cats ->
+                    _uiState.update { it.copy(categories = cats.data) }
+                }
+            }
+            when (val res = repository.getMovies(q = query, categoryId = categoryId, includeInactive = true)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, movies = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun pickLocalPoster(uri: Uri) {
+        val savedPath = fileStorage.saveUriToInternalFile(uri, "posters", "poster")
+        if (savedPath != null) {
+            _uiState.update {
+                it.copy(
+                    pickedLocalPosterPath = savedPath,
+                    successMessage = "Poster disimpan ke penyimpanan lokal"
+                )
+            }
+        } else {
+            _uiState.update { it.copy(errorMessage = "Gagal menyimpan file poster lokal") }
+        }
+    }
+
+    fun clearPickedPoster() {
+        _uiState.update { it.copy(pickedLocalPosterPath = null) }
+    }
+
+    fun saveMovie(
+        editingId: String?,
+        judul: String,
+        sinopsis: String,
+        durasiMenit: Int,
+        idCategory: String,
+        posterUrl: String,
+        ratingUsia: String,
+        statusTayang: String,
+        metadata: Map<String, Any?>
+    ) {
+        if (judul.isBlank() || sinopsis.isBlank() || durasiMenit <= 0 || idCategory.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Judul, sinopsis, durasi > 0, dan kategori wajib diisi") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val req = MovieRequest(
+                judul = judul.trim(),
+                sinopsis = sinopsis.trim(),
+                durasiMenit = durasiMenit,
+                idCategory = idCategory,
+                posterUrl = posterUrl.trim(),
+                ratingUsia = ratingUsia,
+                statusTayang = statusTayang,
+                metadata = metadata
+            )
+            val res = if (editingId == null) repository.createMovie(req) else repository.updateMovie(editingId, req)
+            when (res) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            pickedLocalPosterPath = null,
+                            successMessage = if (editingId == null) "Film berhasil ditambahkan" else "Film berhasil diperbarui"
+                        )
+                    }
+                    loadMovies()
+                    loadDashboard()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun deleteMovie(movieId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.deleteMovie(movieId)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, successMessage = res.data) }
+                    loadMovies()
+                    loadDashboard()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    // --- BOOKINGS CRUDS ---
+    fun loadBookings(
+        query: String = _uiState.value.bookingSearchQuery,
+        status: String = _uiState.value.bookingStatusFilter
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(bookingSearchQuery = query, bookingStatusFilter = status, isLoading = true) }
+            val apiStatus = when (status) {
+                "Aktif" -> "DIKONFIRMASI"
+                "Menunggu" -> "MENUNGGU"
+                "Dibatalkan" -> "DIBATALKAN"
+                else -> null
+            }
+            when (val res = repository.getBookings(q = query, status = apiStatus)) {
+                is ApiResult.Success -> _uiState.update { it.copy(isLoading = false, bookings = res.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun updateBookingStatus(
+        bookingId: String,
+        statusBooking: String,
+        statusPembayaran: String,
+        metadata: Map<String, Any?>? = null
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val res = repository.updateBooking(
+                bookingId,
+                UpdateBookingRequest(
+                    statusBooking = statusBooking,
+                    statusPembayaran = statusPembayaran,
+                    metadata = metadata
+                )
+            )
+            when (res) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = "Status booking berhasil diperbarui")
+                    }
+                    loadBookings()
+                    loadDashboard()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    fun deleteBookingPermanent(bookingId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.deleteBooking(bookingId)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, successMessage = "Booking berhasil dihapus") }
+                    loadBookings()
+                    loadDashboard()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, errorMessage = res.message) }
+            }
+        }
+    }
+
+    class Factory(
+        private val repository: FirstPlayRepository,
+        private val fileStorage: LocalFileStorage
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return AdminViewModel(repository, fileStorage) as T
+        }
+    }
+}

@@ -245,3 +245,187 @@ fun CustomerHomeScreen(
             if (filteredCategories.isEmpty() && !uiState.isLoading) {
                 EmptyStateBox(
                     message = "Kategori ruangan tidak ditemukan",
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            } else {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filteredCategories, key = { it.idCategory }) { category ->
+                        RoomCategoryCard(
+                            category = category,
+                            onClick = { onCategoryClick(category) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturedMoviePosterCard(
+    movie: Movie,
+    onClick: () -> Unit
+) {
+    val rating = FormatUtils.metaString(movie.metadata, "rating", "8.5")
+    val genre = FormatUtils.metaString(movie.metadata, "genre", movie.categoryNama ?: "Cinema")
+
+    Column(
+        modifier = Modifier
+            .width(134.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(192.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(SurfaceCard)
+                .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+        ) {
+            PosterAsyncImage(
+                pathOrUrl = movie.posterUrl,
+                contentDescription = movie.judul,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color(0xCC0B0D18)),
+                            startY = 180f
+                        )
+                    )
+            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xAA0B0D18))
+                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = GoldStar,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = rating,
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = movie.judul,
+            color = TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = genre,
+            color = TextSecondary,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun RoomCategoryCard(
+    category: Category,
+    onClick: () -> Unit
+) {
+    val capLabel = FormatUtils.metaString(category.metadata, "kapasitas_label", "1-${category.kapasitas} orang")
+    val fasilitas = FormatUtils.metaString(category.metadata, "fasilitas", "Netflix, YouTube")
+    val aturanRokok = FormatUtils.metaString(category.metadata, "aturan_rokok", "NON-SMOKING")
+
+    Column(
+        modifier = Modifier
+            .width(196.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceCard)
+            .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFF2B1E5C), Color(0xFF171B36))
+                    )
+                )
+                .padding(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.MeetingRoom,
+                contentDescription = null,
+                tint = PurpleGlow.copy(alpha = 0.35f),
+                modifier = Modifier
+                    .size(56.dp)
+                    .align(Alignment.BottomEnd)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x660B0D18))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = aturanRokok,
+                    color = EmeraldText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+            Text(
+                text = FormatUtils.formatRupiah(category.hargaPerKursi) + "/kursi",
+                color = AmberText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+        }
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = category.nama,
+                color = TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Kapasitas $capLabel",
+                color = TextSecondary,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = fasilitas,
+                color = TextMuted,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

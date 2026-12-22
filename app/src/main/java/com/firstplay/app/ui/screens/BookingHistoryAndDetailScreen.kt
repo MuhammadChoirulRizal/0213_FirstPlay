@@ -204,3 +204,268 @@ private fun BookingHistoryCard(
     }
 }
 
+@Composable
+fun BookingDetailScreen(
+    booking: Booking?,
+    isLoading: Boolean,
+    onBack: () -> Unit,
+    onReschedule: (Booking) -> Unit,
+    onCancelBooking: (String) -> Unit,
+    onSaveReceipt: (Booking) -> Unit
+) {
+    var showCancelDialog by remember { mutableStateOf(false) }
+
+    if (booking == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BgMidnight),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isLoading) CircularProgressIndicator(color = PurpleBright)
+            else Text("Pesanan tidak ditemukan", color = TextSecondary)
+        }
+        return
+    }
+
+    val jamSelesai = FormatUtils.metaString(booking.metadata, "jam_selesai", "-")
+    val durasiMenit = FormatUtils.metaLong(booking.metadata, "durasi_menit", 60L).toInt()
+    val localProofPath = FormatUtils.metaString(booking.metadata, "bukti_lokal", "")
+
+    if (showCancelDialog) {
+        ConfirmActionDialog(
+            title = "Batalkan Pesanan",
+            message = "Apakah Anda yakin ingin membatalkan pesanan ${booking.kodeBooking}?",
+            confirmText = "Ya, Batalkan",
+            onConfirm = {
+                showCancelDialog = false
+                onCancelBooking(booking.idBooking)
+            },
+            onDismiss = { showCancelDialog = false }
+        )
+    }
+
+    Scaffold(
+        containerColor = BgMidnight,
+        bottomBar = {
+            if (booking.statusBooking != "DIBATALKAN") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BgElevated)
+                        .border(1.dp, BorderSubtle)
+                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .navigationBarsPadding(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DarkOutlinedButton(
+                        text = "Ubah Jadwal",
+                        onClick = { onReschedule(booking) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = { showCancelDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonBooked)
+                    ) {
+                        Text("Batalkan Pesanan", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = TextPrimary
+                    )
+                }
+                Text(
+                    text = "Detail Pesanan",
+                    color = TextPrimary,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            // Kode Booking Card
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, PurplePrimary, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Kode Booking", color = TextSecondary, fontSize = 11.sp)
+                    Text(
+                        text = booking.kodeBooking,
+                        color = TextPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Filled.QrCode2,
+                    contentDescription = "QR Booking",
+                    tint = PurpleBright,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Status Pesanan & Status Pembayaran side-by-side
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SurfaceCard)
+                        .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("Status Pesanan", color = TextSecondary, fontSize = 11.sp)
+                    BookingStatusBadge(status = booking.statusBooking)
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SurfaceCard)
+                        .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("Status Pembayaran", color = TextSecondary, fontSize = 11.sp)
+                    PaymentStatusBadge(status = booking.statusPembayaran)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Informasi Pesanan
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Informasi Pesanan", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = BorderSubtle)
+                DetailPairRow("Film", booking.movieJudul ?: "-")
+                DetailPairRow("Kategori", booking.categoryNama ?: "-")
+                DetailPairRow("Ruangan", booking.namaRuang)
+                DetailPairRow("Tanggal", FormatUtils.formatDisplayDate(booking.tanggalTayang))
+                DetailPairRow(
+                    "Waktu",
+                    "${booking.jamTayang} - $jamSelesai (${FormatUtils.formatBookingDuration(durasiMenit)})"
+                )
+                DetailPairRow("Kursi", booking.nomorKursi)
+                DetailPairRow("Jumlah Peserta", "${booking.jumlahKursi} Orang")
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Ringkasan Harga
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, BorderSubtle, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Ringkasan Harga", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                HorizontalDivider(color = BorderSubtle)
+                DetailPairRow("Harga / Kursi", FormatUtils.formatRupiah(booking.hargaPerKursi ?: 0L))
+                DetailPairRow(
+                    "Harga / Jam",
+                    FormatUtils.formatRupiah(FormatUtils.metaLong(booking.categoryMetadata, "harga_per_jam", 0L))
+                )
+                DetailPairRow("Total Harga", FormatUtils.formatRupiah(booking.totalHarga), isHighlight = true)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            DynamicMetadataViewer(
+                metadata = booking.metadata,
+                title = "Metadata Pesanan",
+                excludeKeys = setOf("bukti_lokal")
+            )
+
+            if (localProofPath.isNotBlank()) {
+                val proofFile = File(localProofPath)
+                if (proofFile.exists()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text("Bukti Pembayaran Lokal", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AsyncImage(
+                        model = proofFile,
+                        contentDescription = "Bukti Pembayaran",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            DarkOutlinedButton(
+                text = "Simpan Struk Lokal (MediaStore)",
+                icon = Icons.Filled.Download,
+                onClick = { onSaveReceipt(booking) },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun DetailPairRow(label: String, value: String, isHighlight: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, color = TextSecondary, fontSize = 13.sp)
+        Text(
+            text = value,
+            color = if (isHighlight) PurpleBright else TextPrimary,
+            fontSize = if (isHighlight) 15.sp else 13.sp,
+            fontWeight = if (isHighlight) FontWeight.Bold else FontWeight.SemiBold
+        )
+    }
+}

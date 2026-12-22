@@ -443,3 +443,97 @@ fun FirstPlayNavGraph(
                 )
             }
 
+            // ===== ADMIN FLOW (Role-Based Guard REQ-8) =====
+            composable(Routes.ADMIN_DASHBOARD) {
+                if (!isAdmin) {
+                    LaunchedEffect(Unit) { navController.navigate(Routes.CUSTOMER_HOME) }
+                } else {
+                    LaunchedEffect(Unit) { adminViewModel.loadDashboard() }
+                    AdminDashboardScreen(
+                        user = currentUser,
+                        uiState = adminState,
+                        onNavigateUsers = {
+                            adminViewModel.loadUsers()
+                            navController.navigate(Routes.ADMIN_USERS)
+                        },
+                        onNavigateCategories = {
+                            adminViewModel.loadCategories()
+                            navController.navigate(Routes.ADMIN_CATEGORIES)
+                        },
+                        onNavigateMovies = {
+                            adminViewModel.loadMovies()
+                            navController.navigate(Routes.ADMIN_MOVIES)
+                        },
+                        onNavigateBookings = {
+                            adminViewModel.loadBookings()
+                            navController.navigate(Routes.ADMIN_BOOKINGS)
+                        },
+                        onNavigateProfile = { navController.navigate(Routes.PROFILE) },
+                        onBookingQuickInspect = {
+                            adminViewModel.loadBookings()
+                            navController.navigate(Routes.ADMIN_BOOKINGS)
+                        },
+                        onRefresh = { adminViewModel.loadDashboard() }
+                    )
+                }
+            }
+
+            composable(Routes.ADMIN_USERS) {
+                if (isAdmin) {
+                    LaunchedEffect(Unit) { adminViewModel.loadUsers() }
+                    AdminUsersScreen(
+                        currentAdminId = currentUser?.idUser.orEmpty(),
+                        uiState = adminState,
+                        onSearch = { q, role -> adminViewModel.loadUsers(q, role) },
+                        onSaveUser = { id, nama, email, phone, pass, role, status, meta ->
+                            adminViewModel.saveUser(id, nama, email, phone, pass, role, status, meta)
+                        },
+                        onDeleteUser = { adminViewModel.deleteUser(it) }
+                    )
+                }
+            }
+
+            composable(Routes.ADMIN_CATEGORIES) {
+                if (isAdmin) {
+                    LaunchedEffect(Unit) { adminViewModel.loadCategories() }
+                    AdminCategoriesScreen(
+                        uiState = adminState,
+                        onSearch = { adminViewModel.loadCategories(it) },
+                        onSaveCategory = { id, nama, desc, cap, price, meta ->
+                            adminViewModel.saveCategory(id, nama, desc, cap, price, meta)
+                        },
+                        onDeleteCategory = { adminViewModel.deleteCategory(it) }
+                    )
+                }
+            }
+
+            composable(Routes.ADMIN_MOVIES) {
+                if (isAdmin) {
+                    LaunchedEffect(Unit) { adminViewModel.loadMovies() }
+                    AdminMoviesScreen(
+                        uiState = adminState,
+                        onSearch = { q, catId -> adminViewModel.loadMovies(q, catId) },
+                        onPickPoster = { adminViewModel.pickLocalPoster(it) },
+                        onClearPoster = { adminViewModel.clearPickedPoster() },
+                        onSaveMovie = { id, judul, sinopsis, durasi, catId, poster, rating, status, meta ->
+                            adminViewModel.saveMovie(id, judul, sinopsis, durasi, catId, poster, rating, status, meta)
+                        },
+                        onDeleteMovie = { adminViewModel.deleteMovie(it) }
+                    )
+                }
+            }
+
+            composable(Routes.ADMIN_BOOKINGS) {
+                if (isAdmin) {
+                    LaunchedEffect(Unit) { adminViewModel.loadBookings() }
+                    AdminBookingsScreen(
+                        uiState = adminState,
+                        onSearch = { q, status -> adminViewModel.loadBookings(q, status) },
+                        onUpdateStatus = { id, st, pay -> adminViewModel.updateBookingStatus(id, st, pay) },
+                        onDeleteBooking = { adminViewModel.deleteBookingPermanent(it) }
+                    )
+                }
+            }
+        }
+    }
+}

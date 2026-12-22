@@ -161,3 +161,87 @@ data class AdminStats(
     @SerializedName("recent_bookings") val recentBookings: List<Booking> = emptyList()
 )
 
+// Request DTOs
+data class LoginRequest(
+    val identifier: String,
+    val password: String
+)
+
+data class RegisterRequest(
+    val nama: String,
+    val email: String,
+    val password: String,
+    @SerializedName("no_telepon") val noTelepon: String,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class RefreshRequest(
+    @SerializedName("refresh_token") val refreshToken: String
+)
+
+data class LogoutRequest(
+    @SerializedName("refresh_token") val refreshToken: String?
+)
+
+data class UpdateProfileRequest(
+    val nama: String,
+    @SerializedName("no_telepon") val noTelepon: String,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class ChangePasswordRequest(
+    @SerializedName("old_password") val oldPassword: String,
+    @SerializedName("new_password") val newPassword: String
+)
+
+data class AdminUserRequest(
+    val nama: String,
+    val email: String,
+    @SerializedName("no_telepon") val noTelepon: String,
+    val password: String? = null,
+    val role: String,
+    @SerializedName("status_akun") val statusAkun: String,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class CategoryRequest(
+    val nama: String,
+    val deskripsi: String,
+    val kapasitas: Int,
+    @SerializedName("harga_per_kursi") val hargaPerKursi: Long,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class MovieRequest(
+    val judul: String,
+    val sinopsis: String,
+    @SerializedName("durasi_menit") val durasiMenit: Int,
+    @SerializedName("id_category") val idCategory: String,
+    @SerializedName("poster_url") val posterUrl: String,
+    @SerializedName("rating_usia") val ratingUsia: String,
+    @SerializedName("status_tayang") val statusTayang: String,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class CreateBookingRequest(
+    @SerializedName("id_movie") val idMovie: String,
+    @SerializedName("id_category") val idCategory: String,
+    @SerializedName("nama_ruang") val namaRuang: String,
+    @SerializedName("tanggal_tayang") val tanggalTayang: String,
+    @SerializedName("jam_tayang") val jamTayang: String,
+    @SerializedName("jam_selesai") val jamSelesai: String,
+    @SerializedName("nomor_kursi") val nomorKursi: String,
+    val metadata: Map<String, Any?> = emptyMap()
+)
+
+data class UpdateBookingRequest(
+    @SerializedName("id_category") val idCategory: String? = null,
+    @SerializedName("nama_ruang") val namaRuang: String? = null,
+    @SerializedName("tanggal_tayang") val tanggalTayang: String? = null,
+    @SerializedName("jam_tayang") val jamTayang: String? = null,
+    @SerializedName("jam_selesai") val jamSelesai: String? = null,
+    @SerializedName("nomor_kursi") val nomorKursi: String? = null,
+    @SerializedName("status_booking") val statusBooking: String? = null,
+    @SerializedName("status_pembayaran") val statusPembayaran: String? = null,
+    val metadata: Map<String, Any?>? = null
+)

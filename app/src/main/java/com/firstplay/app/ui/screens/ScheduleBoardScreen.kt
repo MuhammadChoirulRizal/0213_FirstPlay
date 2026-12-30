@@ -45,9 +45,9 @@ fun ScheduleBoardScreen(
     onRefresh: () -> Unit
 ) {
     val upcomingDates = remember { FormatUtils.buildUpcomingDates(7) }
-    var categoryDropdownExpanded by remember { mutableStateOf(false) }
 
-    // State pemilihan rentang slot 30 menit (start -> end)
+    // State pemilihan ruangan (VIP 1 s.d. VIP 9) & rentang slot 30 menit
+    var selectedRoomFilter by remember { mutableStateOf<String?>("Semua") }
     var pickingRoom by remember { mutableStateOf<RoomSchedule?>(null) }
     var startOpMin by remember { mutableStateOf<Int?>(null) }
     var endOpMin by remember { mutableStateOf<Int?>(null) }
@@ -56,9 +56,10 @@ fun ScheduleBoardScreen(
     val board = uiState.scheduleBoard
     val hScroll = rememberScrollState()
 
-    val selectedCategoryName = remember(uiState.scheduleCategoryFilterId, uiState.categories) {
-        uiState.categories.find { it.idCategory == uiState.scheduleCategoryFilterId }?.nama
-            ?: "Semua Ruangan"
+    val displayRooms = remember(board?.rooms, selectedRoomFilter) {
+        val rooms = board?.rooms.orEmpty()
+        if (selectedRoomFilter.isNullOrBlank() || selectedRoomFilter == "Semua") rooms
+        else rooms.filter { it.namaRuang.equals(selectedRoomFilter, ignoreCase = true) }
     }
 
     Scaffold(
@@ -220,65 +221,47 @@ fun ScheduleBoardScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Category Dropdown
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Column {
-                    Text(
-                        text = "Pilih Kategori Ruangan",
-                        color = TextSecondary,
-                        fontSize = 11.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SurfaceInput)
-                            .border(1.dp, BorderSubtle, RoundedCornerShape(12.dp))
-                            .clickable { categoryDropdownExpanded = true }
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = selectedCategoryName,
-                            color = TextPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDropDown,
-                            contentDescription = "Pilih Kategori",
-                            tint = TextSecondary
-                        )
-                    }
-                }
-
-                DropdownMenu(
-                    expanded = categoryDropdownExpanded,
-                    onDismissRequest = { categoryDropdownExpanded = false },
-                    modifier = Modifier.background(SurfaceCard)
+            // Directly visible VIP Room Chips
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text(
+                    text = "Pilih Ruangan VIP",
+                    color = TextPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Semua Ruangan", color = TextPrimary) },
-                        onClick = {
-                            categoryDropdownExpanded = false
-                            pickingRoom = null
-                            startOpMin = null
-                            endOpMin = null
-                            onCategoryFilterSelect(null)
-                        }
-                    )
-                    uiState.categories.forEach { cat ->
-                        DropdownMenuItem(
-                            text = { Text(cat.nama, color = TextPrimary) },
+                    val vipRooms = listOf("Semua", "VIP 1", "VIP 2", "VIP 3", "VIP 4", "VIP 5", "VIP 6", "VIP 7", "VIP 8", "VIP 9")
+                    items(vipRooms) { roomName ->
+                        val isSelected = (selectedRoomFilter == null && roomName == "Semua") || (selectedRoomFilter == roomName)
+                        FilterChip(
+                            selected = isSelected,
                             onClick = {
-                                categoryDropdownExpanded = false
+                                selectedRoomFilter = if (roomName == "Semua") null else roomName
                                 pickingRoom = null
                                 startOpMin = null
                                 endOpMin = null
-                                onCategoryFilterSelect(cat.idCategory)
-                            }
+                            },
+                            label = {
+                                Text(
+                                    text = roomName,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isSelected) BgMidnight else TextPrimary
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = PurpleBright,
+                                containerColor = SurfaceCard
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = BorderSubtle,
+                                selectedBorderColor = PurpleBright
+                            )
                         )
                     }
                 }
@@ -306,7 +289,7 @@ fun ScheduleBoardScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = PurpleBright)
                 }
-            } else if (board == null || board.rooms.isEmpty()) {
+            } else if (board == null || displayRooms.isEmpty()) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     EmptyStateBox(message = "Belum ada ruangan pada kategori ini")
                 }
@@ -330,7 +313,7 @@ fun ScheduleBoardScreen(
                     }
 
                     Row(modifier = Modifier.horizontalScroll(hScroll)) {
-                        board.rooms.forEach { room ->
+                        displayRooms.forEach { room ->
                             Column(
                                 modifier = Modifier
                                     .width(104.dp)
@@ -386,7 +369,7 @@ fun ScheduleBoardScreen(
                             )
 
                             Row(modifier = Modifier.horizontalScroll(hScroll)) {
-                                board.rooms.forEach { room ->
+                                displayRooms.forEach { room ->
                                     val slot = room.slots.getOrNull(rowIdx)
                                     val slotOp = slot?.opMinutes ?: 0
                                     val isSelected = pickingRoom?.namaRuang == room.namaRuang &&

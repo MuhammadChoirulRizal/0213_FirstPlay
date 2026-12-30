@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.firstplay.app.data.model.Category
 import com.firstplay.app.data.model.Movie
+import com.firstplay.app.data.model.RoomSchedule
 import com.firstplay.app.data.model.User
 import com.firstplay.app.ui.components.EmptyStateBox
 import com.firstplay.app.ui.components.PosterAsyncImage
@@ -240,42 +241,57 @@ fun CustomerHomeScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            val filteredCategories = if (uiState.movieSearchQuery.isBlank()) {
-                uiState.categories
-            } else {
-                val q = uiState.movieSearchQuery.lowercase()
-                uiState.categories.filter {
-                    it.nama.lowercase().contains(q) ||
-                        it.deskripsi.lowercase().contains(q) ||
-                        FormatUtils.metaString(it.metadata, "fasilitas").lowercase().contains(q)
+            val vipRooms = remember(uiState.scheduleBoard?.rooms, uiState.categories) {
+                val boardRooms = uiState.scheduleBoard?.rooms.orEmpty()
+                if (boardRooms.isNotEmpty()) {
+                    boardRooms
+                } else {
+                    (1..9).map { i ->
+                        RoomSchedule(
+                            namaRuang = "VIP $i",
+                            idCategory = uiState.categories.firstOrNull()?.idCategory ?: "22222222-2222-2222-2222-222222222201",
+                            categoryNama = "VIP Lounge",
+                            kapasitas = if (i % 2 == 0) 6 else 4,
+                            hargaPerKursi = 35000L,
+                            hargaPerJam = 75000L,
+                            fasilitas = if (i % 2 == 0) "PS5, Netflix, YouTube" else "Netflix, YouTube, AC",
+                            aturanRokok = if (i % 3 == 0) "SMOKING" else "VAPE ONLY",
+                            jamBuka = "10:00",
+                            jamTutup = "03:00"
+                        )
+                    }
                 }
             }
 
-            if (uiState.isLoading && filteredCategories.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = PurpleBright)
-                }
-            } else if (filteredCategories.isEmpty()) {
-                EmptyStateBox(
-                    message = "Kategori ruangan tidak ditemukan",
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            } else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(filteredCategories, key = { it.idCategory }) { category ->
-                        RoomCategoryCard(
-                            category = category,
-                            onClick = { onCategoryClick(category) }
-                        )
-                    }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(vipRooms, key = { it.namaRuang }) { room ->
+                    RoomCategoryCard(
+                        category = Category(
+                            idCategory = room.idCategory,
+                            nama = room.namaRuang,
+                            deskripsi = room.fasilitas,
+                            kapasitas = room.kapasitas,
+                            hargaPerKursi = room.hargaPerKursi,
+                            metadata = mapOf(
+                                "kapasitas_label" to "1-${room.kapasitas} orang",
+                                "fasilitas" to room.fasilitas,
+                                "aturan_rokok" to room.aturanRokok
+                            )
+                        ),
+                        onClick = {
+                            val cat = uiState.categories.firstOrNull() ?: Category(
+                                idCategory = room.idCategory,
+                                nama = room.namaRuang,
+                                deskripsi = room.fasilitas,
+                                kapasitas = room.kapasitas,
+                                hargaPerKursi = room.hargaPerKursi
+                            )
+                            onCategoryClick(cat)
+                        }
+                    )
                 }
             }
         }

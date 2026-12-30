@@ -50,8 +50,6 @@ fun BookingFlowScreen(
     onSlotRangeSelected: (RoomSchedule, String, String) -> Unit,
     onToggleSeat: (String) -> Unit,
     onNotesChange: (String) -> Unit,
-    onMetadataChange: (List<Pair<String, String>>) -> Unit,
-    onAttachProof: (Uri) -> Unit,
     onValidationError: (String) -> Unit,
     onSubmitBooking: () -> Unit,
     onGoToHistory: () -> Unit
@@ -67,12 +65,6 @@ fun BookingFlowScreen(
         )
     }
     var showRoomPreview by remember { mutableStateOf(false) }
-
-    val proofPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) onAttachProof(uri)
-    }
 
     // Jika booking baru saja sukses dibuat, tampilkan ringkasan sukses
     val created = uiState.createdBooking
@@ -287,9 +279,7 @@ fun BookingFlowScreen(
                 )
                 3 -> StepConfirmBooking(
                     uiState = uiState,
-                    onNotesChange = onNotesChange,
-                    onMetadataChange = onMetadataChange,
-                    onPickProof = { proofPicker.launch("image/*") }
+                    onNotesChange = onNotesChange
                 )
             }
 
@@ -774,14 +764,9 @@ private fun StepSelectSeats(
 @Composable
 private fun StepConfirmBooking(
     uiState: CustomerUiState,
-    onNotesChange: (String) -> Unit,
-    onMetadataChange: (List<Pair<String, String>>) -> Unit,
-    onPickProof: () -> Unit
+    onNotesChange: (String) -> Unit
 ) {
     val draft = uiState.bookingDraft
-    var metaEntries by remember(draft.metadata) {
-        mutableStateOf(draft.metadata.entries.map { it.key to it.value })
-    }
 
     Column(
         modifier = Modifier.padding(horizontal = 20.dp),
@@ -815,53 +800,6 @@ private fun StepConfirmBooking(
             singleLine = false,
             maxLines = 3
         )
-
-        DynamicMetadataEditor(
-            entries = metaEntries,
-            onEntriesChange = {
-                metaEntries = it
-                onMetadataChange(it)
-            },
-            title = "Field Dinamis Booking (Metadata)"
-        )
-
-        // Upload bukti pembayaran lokal (REQ-30)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(SurfaceCard)
-                .border(1.dp, BorderSubtle, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Bukti Pembayaran Lokal (Opsional)",
-                color = TextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            DarkOutlinedButton(
-                text = if (draft.localProofPath != null) "Ganti File Bukti" else "Pilih Gambar Bukti Pembayaran",
-                icon = Icons.Filled.UploadFile,
-                onClick = onPickProof,
-                modifier = Modifier.fillMaxWidth()
-            )
-            draft.localProofPath?.let { path ->
-                val file = File(path)
-                if (file.exists()) {
-                    AsyncImage(
-                        model = file,
-                        contentDescription = "Bukti Pembayaran Lokal",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                }
-            }
-        }
     }
 }
 

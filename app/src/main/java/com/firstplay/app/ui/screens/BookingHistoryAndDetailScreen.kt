@@ -2,6 +2,7 @@ package com.firstplay.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
@@ -42,11 +44,28 @@ fun BookingHistoryScreen(
     onSearchChange: (String) -> Unit,
     onStatusFilterSelect: (String) -> Unit,
     onBookingClick: (Booking) -> Unit,
+    onDeleteBooking: (String) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tabs = remember { listOf("Semua", "Aktif", "Menunggu", "Dibatalkan") }
     var showSearch by remember { mutableStateOf(false) }
+    var deleteCandidate by remember { mutableStateOf<Booking?>(null) }
+
+    if (deleteCandidate != null) {
+        val b = deleteCandidate!!
+        ConfirmActionDialog(
+            title = "Hapus Pesanan",
+            message = "Apakah Anda yakin ingin menghapus pesanan ${b.kodeBooking} yang telah dibatalkan?",
+            confirmText = "Hapus",
+            confirmColor = CrimsonBooked,
+            onConfirm = {
+                deleteCandidate = null
+                onDeleteBooking(b.idBooking)
+            },
+            onDismiss = { deleteCandidate = null }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -136,7 +155,8 @@ fun BookingHistoryScreen(
                 items(uiState.bookings, key = { it.idBooking }) { booking ->
                     BookingHistoryCard(
                         booking = booking,
-                        onClick = { onBookingClick(booking) }
+                        onClick = { onBookingClick(booking) },
+                        onDeleteClick = { deleteCandidate = booking }
                     )
                 }
             }
@@ -147,7 +167,8 @@ fun BookingHistoryScreen(
 @Composable
 private fun BookingHistoryCard(
     booking: Booking,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val jamSelesai = FormatUtils.metaString(booking.metadata, "jam_selesai", "")
     val timeRange = if (jamSelesai.isNotBlank()) "${booking.jamTayang} - $jamSelesai" else booking.jamTayang
@@ -203,6 +224,28 @@ private fun BookingHistoryCard(
             )
             PaymentStatusBadge(status = booking.statusPembayaran)
         }
+
+        if (booking.statusBooking == "DIBATALKAN") {
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider(color = BorderSubtle)
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                OutlinedButton(
+                    onClick = onDeleteClick,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CrimsonText),
+                    border = BorderStroke(1.dp, CrimsonBooked),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Filled.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Hapus", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 
@@ -213,9 +256,11 @@ fun BookingDetailScreen(
     onBack: () -> Unit,
     onReschedule: (Booking) -> Unit,
     onCancelBooking: (String) -> Unit,
+    onDeleteBooking: (String) -> Unit,
     onSaveReceipt: (Booking) -> Unit
 ) {
     var showCancelDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     if (booking == null) {
         Box(
@@ -244,6 +289,20 @@ fun BookingDetailScreen(
                 onCancelBooking(booking.idBooking)
             },
             onDismiss = { showCancelDialog = false }
+        )
+    }
+
+    if (showDeleteDialog) {
+        ConfirmActionDialog(
+            title = "Hapus Pesanan",
+            message = "Apakah Anda yakin ingin menghapus pesanan ${booking.kodeBooking} yang telah dibatalkan?",
+            confirmText = "Hapus",
+            confirmColor = CrimsonBooked,
+            onConfirm = {
+                showDeleteDialog = false
+                onDeleteBooking(booking.idBooking)
+            },
+            onDismiss = { showDeleteDialog = false }
         )
     }
 
@@ -281,6 +340,32 @@ fun BookingDetailScreen(
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BgElevated)
+                        .border(1.dp, BorderSubtle)
+                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                ) {
+                    Button(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonBooked)
+                    ) {
+                        Icon(Icons.Filled.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Hapus Pesanan",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
                         )
                     }
                 }

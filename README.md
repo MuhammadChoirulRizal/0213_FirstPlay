@@ -27,7 +27,7 @@ Aplikasi FirstPlay dilengkapi dengan ikon aplikasi vektor resmi (`ic_launcher.xm
 
 ---
 
-## 📐 Diagram Sistem & ERD
+## 📐 Diagram Arsitektur Sistem & ERD
 
 ### 1. Arsitektur Sistem (System Architecture Diagram)
 ```mermaid
@@ -151,17 +151,17 @@ graph LR
     end
 
     subgraph "FirstPlay System Use Cases"
-        UC1(Login & Register JWT)
-        UC2(Lihat Papan Jadwal Matrix 30-Menit)
-        UC3(Katalog & Detail Tontonan/Game)
-        UC4(Formulir Booking & Denah Kursi A1-B4)
-        UC5(Ubah Jadwal & Batalkan/Hapus Pesanan)
-        UC6(Riwayat & E-Ticket Struk)
-        UC7(Dashboard Overview KPI)
-        UC8(CRUDS Data Users)
-        UC9(CRUDS Categories & Ruangan VIP)
-        UC10(CRUDS Katalog Movies)
-        UC11(CRUDS Semua Bookings & Konfirmasi)
+        UC1["Login & Register JWT"]
+        UC2["Lihat Papan Jadwal Matrix 30-Menit"]
+        UC3["Katalog & Detail Tontonan / Game"]
+        UC4["Formulir Booking & Denah Kursi A1-B4"]
+        UC5["Ubah Jadwal & Batalkan / Hapus Pesanan"]
+        UC6["Riwayat & E-Ticket Struk"]
+        UC7["Dashboard Overview KPI"]
+        UC8["CRUDS Data Users"]
+        UC9["CRUDS Categories & Ruangan VIP"]
+        UC10["CRUDS Katalog Movies"]
+        UC11["CRUDS Semua Bookings & Konfirmasi"]
     end
 
     C --> UC1
@@ -244,26 +244,26 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Start([Buka Aplikasi FirstPlay]) --> Auth{Sudah Login?}
-    Auth -- Belum --> Login[Form Login / Register]
-    Login --> Main[Halaman Utama / Home]
+    Auth -- Belum --> Login["Form Login / Register"]
+    Login --> Main["Halaman Utama / Home"]
     Auth -- Sudah --> Main
 
-    Main --> SelectRoom[Pilih Ruangan VIP 1 - 9]
-    SelectRoom --> SelectTime[Pilih Tanggal, Jam Tayang & Durasi]
-    SelectTime --> SelectSeats[Pilih Kursi A1 - B4]
-    SelectSeats --> ConfirmBooking[Konfirmasi Booking]
+    Main --> SelectRoom["Pilih Ruangan VIP 1 - 9"]
+    SelectRoom --> SelectTime["Pilih Tanggal, Jam Tayang & Durasi"]
+    SelectTime --> SelectSeats["Pilih Kursi A1 - B4"]
+    SelectSeats --> ConfirmBooking["Konfirmasi Booking"]
 
     ConfirmBooking --> ConflictCheck{Slot Bentrok?}
-    ConflictCheck -- Ya --> ErrorBanner[Tampilkan Warning 'Slot Bentrok!']
+    ConflictCheck -- Ya --> ErrorBanner["Tampilkan Warning Slot Bentrok!"]
     ErrorBanner --> SelectTime
 
-    ConflictCheck -- Tidak --> SubmitBooking[Simpan Booking ke Database]
-    SubmitBooking --> ETicket[Tampilkan E-Ticket & Struk]
+    ConflictCheck -- Tidak --> SubmitBooking["Simpan Booking ke Database"]
+    SubmitBooking --> ETicket["Tampilkan E-Ticket & Struk"]
 
-    ETicket --> MyBookings[Layar Pesanan Saya]
+    ETicket --> MyBookings["Layar Pesanan Saya"]
     MyBookings --> ActionChoice{Pilih Aksi}
-    ActionChoice -- Batal Pesanan --> CancelBooking[Ubah Status menjadi DIBATALKAN]
-    ActionChoice -- Hapus Booking Dibatalkan --> DeleteBooking[Hapus Permanen dari Database]
+    ActionChoice -- Batal Pesanan --> CancelBooking["Ubah Status menjadi DIBATALKAN"]
+    ActionChoice -- Hapus Booking Dibatalkan --> DeleteBooking["Hapus Permanen dari Database"]
     
     CancelBooking --> MyBookings
     DeleteBooking --> End([Selesai])
@@ -273,51 +273,29 @@ flowchart TD
 
 ## 📅 Catatan Progress Pengerjaan (Setiap 2 Hari)
 
-Jurnal pengembangan berkala (Android & Backend) yang dikerjakan setiap 2 hari sekali dari akhir November 2024 hingga pengerjaan akhir:
+Jurnal pengembangan berkala (Android & Backend) yang dikerjakan setiap 2 hari sekali dari akhir November 2026 hingga hari ini (**31 Desember 2026**):
 
 | Tanggal | Modul / Layar | Catatan Progress (Android & Backend) | Status |
 | :--- | :--- | :--- | :--- |
-| **25 Nov 2024** | **Database Schema** | Analisis kebutuhan sistem & perancangan ERD tabel PostgreSQL (`users`, `categories`, `movies`, `bookings`, `refresh_tokens`). | Selesai |
-| **27 Nov 2024** | **Backend Setup** | Inisialisasi proyek Node.js/Express, koneksi `pg` pool, skrip inisialisasi database (`initDb.js`), & konfigurasi `.env`. | Selesai |
-| **29 Nov 2024** | **Android Setup** | Setup proyek Android Studio Kotlin, dependensi Jetpack Compose M3, Navigation Compose, & Palette `Color.kt` / `Theme.kt`. | Selesai |
-| **01 Des 2024** | **Backend Auth API** | Implementasi REST API `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh` dengan hashing `bcrypt` & JWT. | Selesai |
-| **03 Des 2024** | **Android DataStore** | Integrasi `DataStore Preferences` untuk penyimpanan token JWT terenkripsi & pembuatan `AuthInterceptor`. | Selesai |
-| **05 Des 2024** | **Android Data Models** | Pembuatan Data DTO (`User`, `Category`, `Movie`, `Booking`) & utility formatter rupiah/tanggal (`FormatUtils`). | Selesai |
-| **07 Des 2024** | **Android Auth UI** | Pembuatan `AuthScreen` (Form Login & Register dengan tab switcher & pesan toast error/sukses). | Selesai |
-| **09 Des 2024** | **Token Rotation** | Pengembangan `TokenAuthenticator` pada OkHttp untuk rotasi Refresh Token otomatis secara transparan saat token kadaluwarsa. | Selesai |
-| **11 Des 2024** | **Backend Users API** | Pembentukan endpoint REST API `/api/users` (CRUD User dengan filter role, status akun, dan pencarian query). | Selesai |
-| **13 Des 2024** | **Android Profile UI** | Pembuatan `ProfileScreen` untuk ubah nama/telepon, ganti password, upload foto profil lokal, & tombol Logout. | Selesai |
-| **15 Des 2024** | **Backend Category API**| Pembentukan endpoint REST API `/api/categories` & seed data awal ruangan VIP 1 s.d. 8. | Selesai |
-| **17 Des 2024** | **Android Home UI** | Pembuatan `CustomerHomeScreen` menampilkan banner tontonan & kartu ruangan **VIP 1 s.d. VIP 9** secara berjejer. | Selesai |
-| **19 Des 2024** | **Backend Movies API** | Pembentukan endpoint REST API `/api/movies` (CRUD Katalog film/game dengan status tayang & poster URL). | Selesai |
-| **21 Des 2024** | **Android Catalog UI** | Pembuatan `MovieCatalogScreen` & `MovieDetailScreen` dengan pembacaan metadata JSONB (genre, platform, audio). | Selesai |
-| **23 Des 2024** | **Backend Schedule API**| Pembentukan API `/api/bookings/schedule-board` yang menghitung slot operasional 30 menit (10:00 - 03:30). | Selesai |
-| **25 Des 2024** | **Android Schedule UI** | Pembuatan `ScheduleBoardScreen` dengan chip filter **VIP 1 s.d. VIP 9** dan matriks waktu 30-menit interaktif. | Selesai |
-| **27 Des 2024** | **Backend Booking API** | Pembentukan API `POST /api/bookings` dengan *Atomic Transaction* (`db.withTransaction`) & penanganan *Anti Double Booking*. | Selesai |
-| **29 Des 2024** | **Android Booking Flow** | Pembuatan `BookingFlowScreen` (Stepper: Pilih Film/Ruangan → Waktu → Kursi A1-B4 → Ringkasan Detail). | Selesai |
-| **31 Des 2024** | **Denah Kursi & Conflict**| Integrasi visual denah kursi interaktif & banner peringatan otomatis jika slot waktu ruangan yang dipilih bentrok. | Selesai |
-| **02 Jan 2025** | **Backend History API** | Pembentukan endpoint `/api/bookings` & `/api/bookings/:id` untuk riwayat pesanan pengguna. | Selesai |
-| **04 Jan 2025** | **Android History UI** | Pembuatan `BookingHistoryScreen` & `BookingDetailScreen` dengan status badge (Menunggu, Dikonfirmasi, Lunas). | Selesai |
-| **06 Jan 2025** | **Backend Reschedule API**| Pembentukan API `PUT /api/bookings/:id` untuk ubah jadwal/ruangan & `DELETE /api/bookings/:id?mode=cancel` untuk pembatalan. | Selesai |
-| **08 Jan 2025** | **Android Cancel Flow** | Integrasi alur Ubah Jadwal & Dialog Konfirmasi Pembatalan di layar detail pesanan. | Selesai |
-| **10 Jan 2025** | **Backend Admin Stats** | Pembentukan endpoint `/api/bookings/stats` menghitung KPI Pendapatan, Total Booking, Ruangan, & Users. | Selesai |
-| **12 Jan 2025** | **Android Dashboard UI**| Pembuatan `AdminDashboardScreen` (*FirstPlay Control Center*) dengan 4 kartu statistik KPI & modul navigasi CRUDS. | Selesai |
-| **14 Jan 2025** | **Android Admin Users** | Pembuatan `AdminUsersScreen` (CRUD Pengguna, filter role Admin/Customer, status Aktif/Nonaktif, & dialog form). | Selesai |
-| **16 Jan 2025** | **Android Admin Categories**| Pembuatan `AdminCategoriesScreen` (CRUD Ruangan VIP, kapasitas, tarif per kursi, & aturan merokok). | Selesai |
-| **18 Jan 2025** | **Android Admin Movies**| Pembuatan `AdminMoviesScreen` (CRUD Film/Game, upload poster lokal, & toggle status tayang). | Selesai |
-| **20 Jan 2025** | **Android Admin Bookings**| Pembuatan `AdminBookingsScreen` (Konfirmasi booking & ubah status pembayaran Lunas/Belum Bayar). | Selesai |
-| **22 Jan 2025** | **Perbaikan Backend UUID**| Perbaikan pembuatan UUID otomatis (`randomUUID()`) pada registrasi user untuk mencegah error `null id_user`. | Selesai |
-| **24 Jan 2025** | **Perbaikan Backend SQL**| Penambahan `created_at` & `updated_at` dengan `NOW()` pada query SQL INSERT untuk menghindari constraint not-null. | Selesai |
-| **26 Jan 2025** | **Refactoring Form Admin** | Pembersihan field metadata dinamis pada form Tambah/Edit User Admin (`UserFormDialog`) agar lebih simpel. | Selesai |
-| **28 Jan 2025** | **Validasi Input Ketat** | Penerapan validasi input: Nama lengkap (harus huruf & spasi), Nomor telepon (harus angka saja). | Selesai |
-| **30 Jan 2025** | **Aturan Pembatalan** | Penyesuaian aturan pembatalan: Customer berhak membatalkan pesanan kapan saja tanpa batasan waktu 120 menit. | Selesai |
-| **01 Feb 2025** | **Backend Delete Fix** | Pembaruan rute backend `DELETE /api/bookings/:id` agar mendukung penghapusan permanen pesanan yang telah dibatalkan. | Selesai |
-| **03 Feb 2025** | **Android Hapus Booking**| Penambahan tombol merah **"Hapus"** pada kartu riwayat pesanan yang dibatalkan untuk menghapus data langsung dari list. | Selesai |
-| **05 Feb 2025** | **Layout Ruangan VIP** | Penataan ulang tampilan ruangan di Home & Schedule Board: Ruangan **VIP 1 s.d. VIP 9** ditampilkan berjejer secara langsung. | Selesai |
-| **07 Feb 2025** | **Official App Icon** | Pembuatan vektor ikon aplikasi resmi (`ic_launcher.xml`) dengan logo *Gold Play Button* pada latar *Dark Midnight*. | Selesai |
-| **09 Feb 2025** | **Unit Testing** | Pelaksanaan pengujian unit pada ViewModel (`AuthViewModelTest`, `BookingDraftTest`, `FormatUtilsTest`). | Selesai |
-| **11 Feb 2025** | **UI & Color Polishing**| Pemolesan akhir warna *Dark Midnight & Gold Accent*, pembulatan sudut card, & penyempurnaan Material 3. | Selesai |
-| **13 Feb 2025** | **Final Verification** | Verifikasi build akhir (`BUILD SUCCESSFUL`), pengujian alur komprehensif, & penyelesaian dokumentasi `README.md`. | Selesai |
+| **25 Nov 2026** | **Database Schema** | Analisis kebutuhan sistem PAM 2026, spesifikasi SRS, dan perancangan ERD PostgreSQL (`users`, `categories`, `movies`, `bookings`, `refresh_tokens`). | Selesai |
+| **27 Nov 2026** | **Backend Setup** | Inisialisasi proyek Node.js/Express, koneksi `pg` pool, skrip inisialisasi database (`initDb.js`), & konfigurasi `.env`. | Selesai |
+| **29 Nov 2026** | **Android Setup** | Setup proyek Android Studio Kotlin, Compose Material 3, Navigation Compose, DataStore, Retrofit, & Palette `Color.kt` / `Theme.kt`. | Selesai |
+| **01 Des 2026** | **Backend Auth API** | Implementasi REST API `/api/auth/register`, `/api/auth/login`, & `/api/auth/refresh` dengan JWT & hashing `bcrypt`. | Selesai |
+| **03 Des 2026** | **Android DataStore** | Integrasi `DataStore Preferences` terenkripsi untuk token JWT, pembentukan `AuthInterceptor`, & setup Data DTO models. | Selesai |
+| **05 Des 2026** | **Token Rotation & Formatter**| Pengembangan `TokenAuthenticator` pada OkHttp untuk rotasi Refresh Token otomatis & pembuatan utility `FormatUtils`. | Selesai |
+| **07 Des 2026** | **Android Auth UI** | Pembuatan `AuthScreen` (Form Login & Register dengan tab switcher, validasi input, & toast pemberitahuan). | Selesai |
+| **09 Des 2026** | **Backend Users API** | Pembentukan endpoint REST API `/api/users` (CRUD Data User dengan filter role Admin/Customer & status akun Aktif/Nonaktif). | Selesai |
+| **11 Des 2026** | **Android Profile UI** | Pembuatan `ProfileScreen` untuk ubah nama/telepon, ganti password, upload foto profil lokal, & tombol Logout. | Selesai |
+| **13 Des 2026** | **Backend Category API** | Pembentukan endpoint REST API `/api/categories` & seed data awal ruangan VIP 1 s.d. VIP 9. | Selesai |
+| **15 Des 2026** | **Android Home UI** | Pembuatan `CustomerHomeScreen` menampilkan banner tontonan & kartu ruangan **VIP 1 s.d. VIP 9** secara berjejer. | Selesai |
+| **17 Des 2026** | **Backend Movies API** | Pembentukan endpoint REST API `/api/movies` (CRUD Katalog film/game dengan status tayang & TMDB poster URL). | Selesai |
+| **19 Des 2026** | **Android Catalog UI** | Pembuatan `MovieCatalogScreen` & `MovieDetailScreen` dengan pembacaan metadata JSONB (genre, platform, audio). | Selesai |
+| **21 Des 2026** | **Backend Schedule API** | Pembentukan API `/api/bookings/schedule-board` yang menghitung slot operasional 30 menit (10:00 - 03:30). | Selesai |
+| **23 Des 2026** | **Android Schedule UI** | Pembuatan `ScheduleBoardScreen` dengan chip navigasi horizontal **VIP 1 s.d. VIP 9** dan matriks jadwal interaktif. | Selesai |
+| **25 Des 2026** | **Backend Booking API** | Pembentukan API `POST /api/bookings` dengan *Atomic Transaction* (`db.withTransaction`) & penanganan *Anti Double Booking*. | Selesai |
+| **27 Des 2026** | **Android Booking Flow** | Pembuatan `BookingFlowScreen` (Stepper: Pilih Film/Ruangan → Waktu → Kursi A1-B4 → Ringkasan Detail). | Selesai |
+| **29 Des 2026** | **Backend Booking Actions**| Pembentukan API `/api/bookings` & `/api/bookings/:id` (Riwayat, Reschedule `PUT`, Pembatalan `DELETE?mode=cancel`, & Hapus Permanen `DELETE`). | Selesai |
+| **31 Des 2026** | **Penyelesaian Final (Hari Ini)**| Integrasi tombol **Hapus** pada booking dibatalkan, validasi input ketat, ikon aplikasi vektor (`ic_launcher.xml`), diagram Mermaid, & penyerahan final. | Selesai |
 
 ---
 

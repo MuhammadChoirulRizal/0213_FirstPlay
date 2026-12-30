@@ -515,6 +515,27 @@ class CustomerViewModel(
         }
     }
 
+    fun deleteBooking(bookingId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val res = repository.deleteBooking(bookingId)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            selectedBookingDetail = null,
+                            successMessage = "Pesanan berhasil dihapus"
+                        )
+                    }
+                    loadMyBookings()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoading = false, errorMessage = res.message)
+                }
+            }
+        }
+    }
+
     fun saveBookingReceiptLocally(booking: Booking) {
         val jamSelesai = FormatUtils.metaString(booking.metadata, "jam_selesai", "-")
         val text = buildString {

@@ -27,6 +27,250 @@ Aplikasi FirstPlay dilengkapi dengan ikon aplikasi vektor resmi (`ic_launcher.xm
 
 ---
 
+## 📐 Diagram Sistem & ERD
+
+### 1. Arsitektur Sistem (System Architecture Diagram)
+```mermaid
+graph TD
+    subgraph Client ["Client App (Android Mobile)"]
+        UI ["Jetpack Compose (Material 3 UI)"]
+        VM ["ViewModels (StateFlow & Navigation)"]
+        DS ["Encrypted DataStore (JWT Token Store)"]
+        RETRO ["Retrofit + OkHttp Client"]
+        AUTH_INT ["AuthInterceptor & TokenAuthenticator"]
+        
+        UI --> VM
+        VM --> DS
+        VM --> RETRO
+        RETRO --> AUTH_INT
+    end
+
+    subgraph Backend ["Backend Server (Node.js + Express)"]
+        API ["Express REST API Routes"]
+        AUTH_MW ["JWT Auth Middleware & RBAC"]
+        TX ["Atomic Transaction Handler"]
+        
+        API --> AUTH_MW
+        AUTH_MW --> TX
+    end
+
+    subgraph Database ["Relational Database"]
+        PG [("PostgreSQL Database")]
+        TX --> PG
+    end
+
+    AUTH_INT <-->|HTTPS / REST API| API
+```
+
+---
+
+### 2. ERD (Entity Relationship Diagram - PostgreSQL)
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "has"
+    users ||--o{ bookings : "places"
+    categories ||--o{ movies : "contains"
+    categories ||--o{ bookings : "category_for"
+    movies ||--o{ bookings : "selected_in"
+
+    users {
+        uuid id_user PK
+        string nama
+        string email UK
+        string no_telepon
+        string password_hash
+        string role
+        string status_akun
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    refresh_tokens {
+        uuid id_token PK
+        uuid id_user FK
+        string token_hash UK
+        timestamp expires_at
+        timestamp revoked_at
+        timestamp created_at
+    }
+
+    categories {
+        uuid id_category PK
+        string nama UK
+        string deskripsi
+        integer kapasitas
+        bigint harga_per_kursi
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    movies {
+        uuid id_movie PK
+        string judul
+        string sinopsis
+        integer durasi_menit
+        uuid id_category FK
+        string poster_url
+        string rating_usia
+        string status_tayang
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    bookings {
+        uuid id_booking PK
+        string kode_booking UK
+        uuid id_user FK
+        uuid id_movie FK
+        uuid id_category FK
+        string nama_ruang
+        date tanggal_tayang
+        time jam_tayang
+        string nomor_kursi
+        integer jumlah_kursi
+        bigint total_harga
+        string status_booking
+        string status_pembayaran
+        jsonb metadata
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+---
+
+### 3. Use Case Diagram
+```mermaid
+graph LR
+    subgraph Actors
+        C[Customer]
+        A[Admin]
+    end
+
+    subgraph "FirstPlay System Use Cases"
+        UC1(Login & Register JWT)
+        UC2(Lihat Papan Jadwal Matrix 30-Menit)
+        UC3(Katalog & Detail Tontonan/Game)
+        UC4(Formulir Booking & Denah Kursi A1-B4)
+        UC5(Ubah Jadwal & Batalkan/Hapus Pesanan)
+        UC6(Riwayat & E-Ticket Struk)
+        UC7(Dashboard Overview KPI)
+        UC8(CRUDS Data Users)
+        UC9(CRUDS Categories & Ruangan VIP)
+        UC10(CRUDS Katalog Movies)
+        UC11(CRUDS Semua Bookings & Konfirmasi)
+    end
+
+    C --> UC1
+    C --> UC2
+    C --> UC3
+    C --> UC4
+    C --> UC5
+    C --> UC6
+
+    A --> UC1
+    A --> UC7
+    A --> UC8
+    A --> UC9
+    A --> UC10
+    A --> UC11
+```
+
+---
+
+### 4. Sequence Diagram (Authentication & Token Rotation)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant App as Android Client
+    participant API as Express API Server
+    participant DB as PostgreSQL DB
+
+    Customer->>App: Input Email/Phone & Password
+    App->>API: POST /api/auth/login
+    API->>DB: SELECT * FROM users WHERE email = $1
+    DB-->>API: User Data & Password Hash
+    API->>API: Verify Password (bcrypt) & Sign JWT Access/Refresh Tokens
+    API->>DB: INSERT INTO refresh_tokens (id_user, token_hash, expires_at)
+    API-->>App: 200 OK (access_token, refresh_token, user)
+    App->>App: Save tokens to Encrypted DataStore
+
+    Note over App,API: Automatic Token Rotation on HTTP 401
+    App->>API: API Request with expired Access Token
+    API-->>App: 401 Unauthorized
+    App->>API: POST /api/auth/refresh (refresh_token)
+    API->>DB: Check & revoke old token, insert new refresh_token
+    API-->>App: 200 OK (new access_token, new refresh_token)
+    App->>API: Retry API Request with new Access Token
+```
+
+---
+
+### 5. Sequence Diagram (Booking & Anti-Double Booking Conflict Check)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant App as Android Client
+    participant API as Express API Server
+    participant DB as PostgreSQL DB (Transaction)
+
+    Customer->>App: Select Movie, VIP Room (VIP 1-9), Time & Seats (A1-B4)
+    App->>API: POST /api/bookings (id_movie, id_category, nama_ruang, jam_tayang, seats)
+    API->>DB: BEGIN Transaction
+    API->>DB: SELECT * FROM bookings WHERE tanggal = $1 AND nama_ruang = $2 FOR UPDATE
+    DB-->>API: Existing Bookings
+    API->>API: Check Interval Overlap (startMin < existingEnd && endMin > existingStart)
+    
+    alt Overlap Conflict Detected
+        API->>DB: ROLLBACK Transaction
+        API-->>App: 409 Conflict ("Slot Bentrok!")
+        App-->>Customer: Display Red Conflict Warning Banner
+    else No Overlap (Slot Available)
+        API->>DB: INSERT INTO bookings VALUES (...)
+        API->>DB: COMMIT Transaction
+        API-->>App: 201 Created (Booking Data & Code)
+        App-->>Customer: Display Success Summary & E-Ticket
+    end
+```
+
+---
+
+### 6. Activity Diagram (Customer Booking & Cancellation Lifecycle)
+```mermaid
+flowchart TD
+    Start([Buka Aplikasi FirstPlay]) --> Auth{Sudah Login?}
+    Auth -- Belum --> Login[Form Login / Register]
+    Login --> Main[Halaman Utama / Home]
+    Auth -- Sudah --> Main
+
+    Main --> SelectRoom[Pilih Ruangan VIP 1 - 9]
+    SelectRoom --> SelectTime[Pilih Tanggal, Jam Tayang & Durasi]
+    SelectTime --> SelectSeats[Pilih Kursi A1 - B4]
+    SelectSeats --> ConfirmBooking[Konfirmasi Booking]
+
+    ConfirmBooking --> ConflictCheck{Slot Bentrok?}
+    ConflictCheck -- Ya --> ErrorBanner[Tampilkan Warning 'Slot Bentrok!']
+    ErrorBanner --> SelectTime
+
+    ConflictCheck -- Tidak --> SubmitBooking[Simpan Booking ke Database]
+    SubmitBooking --> ETicket[Tampilkan E-Ticket & Struk]
+
+    ETicket --> MyBookings[Layar Pesanan Saya]
+    MyBookings --> ActionChoice{Pilih Aksi}
+    ActionChoice -- Batal Pesanan --> CancelBooking[Ubah Status menjadi DIBATALKAN]
+    ActionChoice -- Hapus Booking Dibatalkan --> DeleteBooking[Hapus Permanen dari Database]
+    
+    CancelBooking --> MyBookings
+    DeleteBooking --> End([Selesai])
+```
+
+---
+
 ## 📅 Catatan Progress Pengerjaan (Setiap 2 Hari)
 
 Jurnal pengembangan berkala (Android & Backend) yang dikerjakan setiap 2 hari sekali dari akhir November 2024 hingga pengerjaan akhir:

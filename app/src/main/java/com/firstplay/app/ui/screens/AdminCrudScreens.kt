@@ -233,12 +233,6 @@ private fun UserFormDialog(
     var role by remember { mutableStateOf(initial?.role ?: "CUSTOMER") }
     var status by remember { mutableStateOf(initial?.statusAkun ?: "AKTIF") }
     var formError by remember { mutableStateOf<String?>(null) }
-    var metaEntries by remember {
-        mutableStateOf(
-            initial?.metadata?.entries?.map { it.key to (it.value?.toString() ?: "") }
-                ?: listOf("catatan" to "")
-        )
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -295,22 +289,30 @@ private fun UserFormDialog(
                         )
                     }
                 }
-                DynamicMetadataEditor(entries = metaEntries, onEntriesChange = { metaEntries = it })
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    if (nama.isBlank() || email.isBlank() || phone.isBlank()) {
+                    val cleanNama = nama.trim()
+                    val cleanPhone = phone.trim()
+                    if (cleanNama.isBlank() || email.isBlank() || cleanPhone.isBlank()) {
                         formError = "Nama, email, dan nomor telepon wajib diisi"
+                        return@Button
+                    }
+                    if (!cleanNama.all { it.isLetter() || it.isWhitespace() }) {
+                        formError = "Nama hanya boleh berisi huruf dan spasi"
+                        return@Button
+                    }
+                    if (!cleanPhone.all { it.isDigit() }) {
+                        formError = "Nomor telepon hanya boleh berisi angka"
                         return@Button
                     }
                     if (initial == null && password.length < 6) {
                         formError = "Password minimal 6 karakter untuk user baru"
                         return@Button
                     }
-                    val cleanMeta = metaEntries.filter { it.first.isNotBlank() && it.second.isNotBlank() }.toMap()
-                    onSubmit(nama, email, phone, password.ifBlank { null }, role, status, cleanMeta)
+                    onSubmit(cleanNama, email.trim(), cleanPhone, password.ifBlank { null }, role, status, emptyMap())
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = PurplePrimary)
             ) {

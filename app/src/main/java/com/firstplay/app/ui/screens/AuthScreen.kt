@@ -280,10 +280,32 @@ fun AuthScreen(
                 GradientPrimaryButton(
                     text = "Daftar",
                     onClick = {
+                        val cleanNama = regNama.trim()
+                        val cleanPhone = regPhone.trim()
+                        if (cleanNama.isBlank() || regEmail.isBlank() || cleanPhone.isBlank() || regPassword.isBlank()) {
+                            onShowInfo("Semua field wajib diisi")
+                            return@GradientPrimaryButton
+                        }
+                        if (!cleanNama.all { it.isLetter() || it.isWhitespace() }) {
+                            onShowInfo("Nama lengkap hanya boleh berisi huruf dan spasi")
+                            return@GradientPrimaryButton
+                        }
+                        if (!cleanPhone.all { it.isDigit() }) {
+                            onShowInfo("Nomor telepon hanya boleh berisi angka")
+                            return@GradientPrimaryButton
+                        }
+                        if (regPassword.length < 6) {
+                            onShowInfo("Password minimal 6 karakter")
+                            return@GradientPrimaryButton
+                        }
+                        if (regPassword != regConfirm) {
+                            onShowInfo("Konfirmasi password tidak cocok")
+                            return@GradientPrimaryButton
+                        }
                         onRegister(
-                            regNama,
-                            regEmail,
-                            regPhone,
+                            cleanNama,
+                            regEmail.trim(),
+                            cleanPhone,
                             regPassword,
                             regConfirm,
                             emptyMap()

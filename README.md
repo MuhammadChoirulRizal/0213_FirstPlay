@@ -30,36 +30,63 @@ Aplikasi FirstPlay dilengkapi dengan ikon aplikasi vektor resmi (`ic_launcher.xm
 ## 📐 Diagram Arsitektur Sistem & ERD
 
 ### 1. Arsitektur Sistem (System Architecture Diagram)
+
+```text
++-----------------------------------------------------------------------+
+|                    CLIENT APP (Android Mobile)                        |
+|                                                                       |
+|  +-----------------------+       +---------------------------------+  |
+|  | Jetpack Compose M3 UI | ----> | ViewModels (Auth/Customer/Admin)|  |
+|  +-----------------------+       +---------------------------------+  |
+|                                           |               |           |
+|                                           v               v           |
+|                                   +---------------+ +---------------+ |
+|                                   | DataStore JWT | | Retrofit REST | |
+|                                   +---------------+ +---------------+ |
++-------------------------------------------------------------|---------+
+                                                              |
+                                                      HTTPS / REST API
+                                                              v
++-----------------------------------------------------------------------+
+|                    BACKEND SERVER (Node.js + Express)                 |
+|                                                                       |
+|  +-----------------------+       +---------------------------------+  |
+|  | Express REST Routes   | ----> | JWT Auth & RBAC Middleware      |  |
+|  +-----------------------+       +---------------------------------+  |
+|                                                           |           |
+|                                                           v           |
+|                                          +--------------------------+ |
+|                                          | Atomic Transaction Handler| |
+|                                          +--------------------------+ |
++-------------------------------------------------------|---------------+
+                                                        |
+                                                    SQL Queries
+                                                        v
++-----------------------------------------------------------------------+
+|                    DATABASE (PostgreSQL Relational DB)                 |
+|                                                                       |
+|  [users]      [categories]      [movies]      [bookings]      [tokens] |
++-----------------------------------------------------------------------+
+```
+
 ```mermaid
 graph TD
-    subgraph Client ["Client App (Android Mobile)"]
-        UI ["Jetpack Compose (Material 3 UI)"]
-        VM ["ViewModels (StateFlow & Navigation)"]
-        DS ["Encrypted DataStore (JWT Token Store)"]
-        RETRO ["Retrofit + OkHttp Client"]
-        AUTH_INT ["AuthInterceptor & TokenAuthenticator"]
-        
-        UI --> VM
-        VM --> DS
-        VM --> RETRO
-        RETRO --> AUTH_INT
-    end
+    UI[Android Client: Jetpack Compose M3 UI]
+    VM[ViewModels: Auth, Customer, Admin]
+    DS[Encrypted DataStore: Token Store]
+    RETRO[Retrofit + OkHttp Client]
+    API[Backend Server: Express REST API]
+    AUTH[JWT Middleware & RBAC Router]
+    TX[Atomic Transaction Handler]
+    DB[(Database: PostgreSQL Relational)]
 
-    subgraph Backend ["Backend Server (Node.js + Express)"]
-        API ["Express REST API Routes"]
-        AUTH_MW ["JWT Auth Middleware & RBAC"]
-        TX ["Atomic Transaction Handler"]
-        
-        API --> AUTH_MW
-        AUTH_MW --> TX
-    end
-
-    subgraph Database ["Relational Database"]
-        PG [("PostgreSQL Database")]
-        TX --> PG
-    end
-
-    AUTH_INT <-->|HTTPS / REST API| API
+    UI --> VM
+    VM --> DS
+    VM --> RETRO
+    RETRO <-->|HTTPS REST API| API
+    API --> AUTH
+    AUTH --> TX
+    TX <-->|SQL Queries| DB
 ```
 
 ---

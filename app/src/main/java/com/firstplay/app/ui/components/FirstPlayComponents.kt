@@ -62,7 +62,7 @@ fun FirstPlayLogo(
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = "Logo FirstPlay",
-                tint = Color.White,
+                tint = BgMidnight,
                 modifier = Modifier.size(iconSize * 0.65f)
             )
         }
@@ -107,8 +107,8 @@ fun GradientPrimaryButton(
         } else {
             Text(
                 text = text,
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
+                color = if (enabled && !isLoading) BgMidnight else TextSecondary,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -615,7 +615,7 @@ fun FirstPlayFilterChip(
             containerColor = SurfaceCard,
             labelColor = TextSecondary,
             selectedContainerColor = PurplePrimary,
-            selectedLabelColor = Color.White
+            selectedLabelColor = BgMidnight
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,

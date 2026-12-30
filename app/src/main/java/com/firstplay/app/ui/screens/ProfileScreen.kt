@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -42,7 +41,6 @@ fun ProfileScreen(
     onSavePhoto: (Uri) -> Unit,
     onChangePassword: (oldPass: String, newPass: String, confirmPass: String) -> Unit,
     onLogout: () -> Unit,
-    onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val user = uiState.currentUser
@@ -54,7 +52,6 @@ fun ProfileScreen(
     var confirmNewPass by remember { mutableStateOf("") }
 
     var showLogoutDialog by remember { mutableStateOf(false) }
-    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -73,19 +70,6 @@ fun ProfileScreen(
                 onLogout()
             },
             onDismiss = { showLogoutDialog = false }
-        )
-    }
-
-    if (showDeleteAccountDialog) {
-        ConfirmActionDialog(
-            title = "Nonaktifkan Akun",
-            message = "Akun Anda akan dinonaktifkan (soft delete) dan sesi akan berakhir. Lanjutkan?",
-            confirmText = "Hapus Akun",
-            onConfirm = {
-                showDeleteAccountDialog = false
-                onDeleteAccount()
-            },
-            onDismiss = { showDeleteAccountDialog = false }
         )
     }
 
@@ -264,22 +248,13 @@ fun ProfileScreen(
             )
         }
 
-        // Logout & Soft Delete
+        // Logout
         DarkOutlinedButton(
             text = "Logout",
             icon = Icons.AutoMirrored.Filled.Logout,
             borderColor = PurplePrimary,
             contentColor = PurpleBright,
             onClick = { showLogoutDialog = true },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        DarkOutlinedButton(
-            text = "Nonaktifkan / Hapus Akun",
-            icon = Icons.Filled.DeleteForever,
-            borderColor = CrimsonBooked,
-            contentColor = CrimsonText,
-            onClick = { showDeleteAccountDialog = true },
             modifier = Modifier.fillMaxWidth()
         )
 

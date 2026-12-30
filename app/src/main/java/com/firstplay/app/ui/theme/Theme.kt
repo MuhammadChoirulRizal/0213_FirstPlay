@@ -11,11 +11,11 @@ import androidx.compose.ui.unit.sp
 
 private val FirstPlayDarkColorScheme = darkColorScheme(
     primary = PurplePrimary,
-    onPrimary = TextPrimary,
+    onPrimary = BgMidnight,
     primaryContainer = PurpleDeep,
     onPrimaryContainer = TextPrimary,
-    secondary = PurpleBright,
-    onSecondary = TextPrimary,
+    secondary = CyanAccent,
+    onSecondary = BgMidnight,
     secondaryContainer = PurpleSoftBg,
     onSecondaryContainer = PurpleBright,
     tertiary = EmeraldAvailable,

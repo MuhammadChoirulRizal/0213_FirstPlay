@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FirstPlay — Figma UI/UX Studio & Interactive Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #0D0F14; color: #F8FAFC; font-family: system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#0D0F14] text-slate-100 min-h-screen overflow-hidden">
+  <div id="root" class="min-h-screen flex flex-col"></div>
+
+  <script type="text/babel">
+    // Minimal standalone interactive preview for Google Sites / Embed
+    function App() {
+      return (
+        <div className="min-h-screen bg-[#0D0F14] text-slate-100 flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-2xl shadow-amber-500/30 mb-4 animate-bounce">
+            <svg className="w-8 h-8 text-slate-950 fill-slate-950 ml-0.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">FirstPlay Figma UI/UX Studio</h1>
+          <p className="text-sm text-slate-400 max-w-md mb-6 leading-relaxed">
+            Private Cinema & VIP Gaming Lounge (UMY 2026). Jetpack Compose, Material 3, PostgreSQL, dan JWT Authentication.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="https://github.com/"
+              target="_blank"
+              className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-lg shadow-amber-400/20 transition-all"
+            >
+              Buka GitHub Repository
+            </a>
+            <a
+              href="#docs"
+              className="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200 transition-all"
+            >
+              Dokumentasi SRS v0.6
+            </a>
+          </div>
+          <div className="mt-12 text-[11px] font-mono text-slate-500">
+            Embedded via Google Sites Full-Page Frame • FirstPlay Android App v1.0.0
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

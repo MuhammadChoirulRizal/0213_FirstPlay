@@ -3,16 +3,21 @@ package com.firstplay.app.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.BorderStroke
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -134,10 +139,10 @@ fun FirstPlayNavGraph(
 
     val customerTabs = remember {
         listOf(
-            NavTab(Routes.CUSTOMER_HOME, "Beranda", Icons.Filled.Home),
             NavTab(Routes.SCHEDULE_BOARD, "Jadwal", Icons.Filled.CalendarMonth),
+            NavTab(Routes.CUSTOMER_HOME, "Tontonan", Icons.Filled.Movie),
             NavTab(Routes.BOOKING_HISTORY, "Pesanan", Icons.Filled.ConfirmationNumber),
-            NavTab(Routes.PROFILE, "Profil", Icons.Filled.Person)
+            NavTab(Routes.PROFILE, "Akun", Icons.Filled.Person)
         )
     }
 
@@ -369,8 +374,6 @@ fun FirstPlayNavGraph(
                     },
                     onToggleSeat = { customerViewModel.toggleSeat(it) },
                     onNotesChange = { customerViewModel.updateDraftNotes(it) },
-                    onMetadataChange = { customerViewModel.updateDraftMetadata(it) },
-                    onAttachProof = { customerViewModel.attachLocalPaymentProof(it) },
                     onValidationError = { msg -> customerViewModel.showError(msg) },
                     onSubmitBooking = { customerViewModel.submitBooking() },
                     onGoToHistory = {
@@ -394,6 +397,7 @@ fun FirstPlayNavGraph(
                         customerViewModel.loadBookingDetail(booking.idBooking)
                         navController.navigate(Routes.bookingDetail(booking.idBooking))
                     },
+                    onDeleteBooking = { id -> customerViewModel.deleteBooking(id) },
                     onRefresh = { customerViewModel.loadMyBookings() }
                 )
             }
@@ -417,6 +421,10 @@ fun FirstPlayNavGraph(
                         navController.navigate(Routes.bookingFlow(1))
                     },
                     onCancelBooking = { id -> customerViewModel.cancelBooking(id) },
+                    onDeleteBooking = { id ->
+                        customerViewModel.deleteBooking(id)
+                        navController.popBackStack()
+                    },
                     onSaveReceipt = { b -> customerViewModel.saveBookingReceiptLocally(b) }
                 )
             }
@@ -434,8 +442,7 @@ fun FirstPlayNavGraph(
                     onChangePassword = { oldP, newP, confP ->
                         authViewModel.changePassword(oldP, newP, confP)
                     },
-                    onLogout = { authViewModel.logout() },
-                    onDeleteAccount = { authViewModel.deleteAccount() }
+                    onLogout = { authViewModel.logout() }
                 )
             }
 
